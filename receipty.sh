@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-RECEIPTY_PROJECT="$HOME/Projects/Receipty"
+RECEIPTY_PROJECT="${RECEIPTY_PROJECT:-$(pwd)}"
 if [ "$#" -eq 0 ]; then
     printf 'Usage: %s WORKSPACE [--port PORT]\n' "$0" >&2
     exit 2

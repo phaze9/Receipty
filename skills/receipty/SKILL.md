@@ -20,7 +20,7 @@ receipt collection, not necessarily the Receipty source checkout.
 If no service is running and the intended workspace is known, start
 `receipty serve /path/to/workspace --port 9000` using the installed environment.
 From a checkout, `./receipty.sh /path/to/workspace --port 9000` is also available;
-that launcher currently expects the checkout at `$HOME/Projects/Receipty`.
+the launcher reads `RECEIPTY_PROJECT` (the checkout path) and otherwise uses the current working directory.
 Do not start a second process for an already open workspace. Ask for the workspace
 only when it cannot be determined from the request or existing connection.
 
