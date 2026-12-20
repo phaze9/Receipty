@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from .database import session_scope
 from .receipt_log import format_fields, log_action
@@ -10,11 +10,9 @@ from .schemas import ReceiptCreate, ReceiptOut, ReceiptPatch
 
 
 def build_mcp(context):
-    mcp = FastMCP(
+    mcp = MCPServer(
         "Receipty",
         instructions="Search and manage receipts in the currently opened Receipty workspace.",
-        streamable_http_path="/",
-        json_response=True,
     )
 
     @mcp.tool()

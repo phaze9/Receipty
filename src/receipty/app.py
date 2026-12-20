@@ -47,7 +47,7 @@ def create_app(workspace_path: str | Path, *, start_background: bool = True) -> 
     photos = PhotosBridge(helper, workspace=workspace, service=service, sessions=sessions)
     context = AppContext(workspace, sessions, service, watcher, worker, photos)
     mcp = build_mcp(context)
-    mcp_app = mcp.streamable_http_app()
+    mcp_app = mcp.streamable_http_app(streamable_http_path="/", json_response=True)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
