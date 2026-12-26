@@ -52,6 +52,10 @@ python3 -m venv .venv
 .venv/bin/receipty serve /path/to/workspace
 ```
 
+`serve` accepts `--port` (default `9000`) and `--host` (default `127.0.0.1`),
+e.g. `receipty serve /path/to/workspace --port 9001`. Port is a CLI flag only;
+there is no environment variable for it.
+
 Open <http://127.0.0.1:9000/> for the UI, `/docs` for the REST API, or connect
 an MCP client to `http://127.0.0.1:9000/mcp/` using Streamable HTTP.
 
