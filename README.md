@@ -85,6 +85,12 @@ Other top-level files and folders are left alone. New supported files below
 `receipt-files/`, including yearly subfolders, create draft receipts and are
 processed by the background extraction worker.
 
+The browser UI theme is configured per workspace with the `theme` key in
+`.receipty/workspace.json`. Available themes: `baby-blue` (default),
+`green-hunter`, and `royal-purple`. Missing or unknown values fall back to the
+default; the server picks up theme changes on the next page load without a
+restart.
+
 ## Action logging
 
 Actions performed in the Receipty server — browser UI, REST API, or MCP tools —

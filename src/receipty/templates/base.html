@@ -6,7 +6,7 @@
   <title>{% block title %}Receipty{% endblock %}</title>
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body>
+<body data-theme="{{ theme }}">
   <header><a href="/">Receipty</a><span>Workspace: {{ workspace_name }}</span><a class="nav" href="/photos">Photos</a></header>
   <main>{% block content %}{% endblock %}</main>
   <script src="/static/date-picker.js"></script>

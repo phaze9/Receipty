@@ -1,6 +1,14 @@
-:root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+:root {
+  color-scheme: light dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  /* Default theme (baby blue); other themes override via body[data-theme]. */
+  --theme-header-bg: #1f3d5c;
+  --theme-accent: #2f6f9f;
+}
+body[data-theme="green-hunter"] { --theme-header-bg: #24352d; --theme-accent: #32694f; }
+body[data-theme="royal-purple"] { --theme-header-bg: #2a1650; --theme-accent: #4b2885; }
 body { margin: 0; background: #f5f3ee; color: #24221e; }
-header { display: flex; gap: 1rem; align-items: baseline; padding: 1rem 5vw; background: #24352d; color: white; }
+header { display: flex; gap: 1rem; align-items: baseline; padding: 1rem 5vw; background: var(--theme-header-bg); color: white; }
 header a { color: white; font-size: 1.4rem; font-weight: 750; text-decoration: none; }
 header span { opacity: .75; }
 header .nav { margin-left: auto; font-size: 1rem; font-weight: 500; }
@@ -8,10 +16,10 @@ main { width: min(1000px, 90vw); margin: 2rem auto; }
 .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem; margin-bottom: 2rem; }
 form { display: flex; gap: .6rem; flex-wrap: wrap; }
 input, select, textarea, button { font: inherit; padding: .55rem .7rem; border: 1px solid #aaa; border-radius: .35rem; }
-button { background: #32694f; color: white; border-color: #32694f; cursor: pointer; }
+button { background: var(--theme-accent); color: white; border-color: var(--theme-accent); cursor: pointer; }
 .cards { display: grid; gap: .8rem; }
 .card, .attachment { display: flex; flex-direction: column; padding: 1rem; background: white; border: 1px solid #ddd8cc; border-radius: .5rem; color: inherit; text-decoration: none; }
-.card:hover { border-color: #32694f; }
+.card:hover { border-color: var(--theme-accent); }
 .card span, .card small { color: #68645d; }
 .card .card-head { display: flex; flex-direction: column; gap: .1rem; }
 @media (min-width: 760px) {
@@ -59,9 +67,9 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 .editor .date-block { display: grid; gap: .35rem; }
 .editor .date-block .field-label { font-weight: 600; }
 .sort-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; color: #68645d; }
-.sort-bar a { color: #32694f; font-weight: 600; text-decoration: none; padding: .2rem .5rem; border-radius: .3rem; }
+.sort-bar a { color: var(--theme-accent); font-weight: 600; text-decoration: none; padding: .2rem .5rem; border-radius: .3rem; }
 .sort-bar a:hover { background: #e8e4d9; }
-.sort-bar a.active { background: #32694f; color: white; }
+.sort-bar a.active { background: var(--theme-accent); color: white; }
 .card .card-desc { display: block; margin-top: .35rem; white-space: pre-wrap; }
 
 .deleted-banner { border: 1px solid #c0392b; background: #fdf0ee; color: #7a271c; padding: .75rem .9rem; border-radius: .35rem; margin: .5rem 0; }

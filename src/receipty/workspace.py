@@ -6,6 +6,8 @@ import fcntl
 from dataclasses import dataclass
 from pathlib import Path
 
+from .theme import DEFAULT_THEME, resolve
+
 
 @dataclass(frozen=True)
 class Workspace:
@@ -22,6 +24,17 @@ class Workspace:
     def name(self) -> str:
         """Human-readable workspace name: the root folder's name."""
         return self.root.name
+
+    @property
+    def theme(self) -> str:
+        """Configured UI theme; missing, unreadable, or unknown values fall back to the default."""
+        try:
+            config = json.loads(self.config.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return DEFAULT_THEME
+        if not isinstance(config, dict):
+            return DEFAULT_THEME
+        return resolve(config.get("theme"))
 
     @classmethod
     def open(cls, root: str | Path, *, create: bool = True) -> "Workspace":
@@ -54,7 +67,10 @@ class Workspace:
         self.cache.mkdir(exist_ok=True)
         if not self.config.exists():
             self.config.write_text(
-                json.dumps({"version": 1, "receipt_files": "receipt-files"}, indent=2) + "\n",
+                json.dumps(
+                    {"version": 1, "receipt_files": "receipt-files", "theme": DEFAULT_THEME},
+                    indent=2,
+                ) + "\n",
                 encoding="utf-8",
             )
 

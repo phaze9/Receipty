@@ -6,7 +6,7 @@ interpreting a response as a result. The server accepts loopback connections.
 
 | Operation | Method and path | Parameters or JSON body |
 | --- | --- | --- |
-| Workspace | `GET /workspace` | Returns root and receipt-files paths |
+| Workspace | `GET /workspace` | Returns workspace metadata: root and receipt-files paths, theme, photo availability |
 | Discover files | `POST /workspace/rescan` | No body |
 | Search/list | `GET /receipts` | Query: `query`, `state`, `field_key`, `field_value`, `offset`, `limit` (1–200) |
 | Get receipt | `GET /receipts/{id}` | Includes fields and attachment extraction results |

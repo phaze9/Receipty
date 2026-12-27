@@ -38,6 +38,7 @@ def router() -> APIRouter:
         return {
             "root": str(ctx.workspace.root),
             "receipt_files": str(ctx.workspace.receipt_files),
+            "theme": ctx.workspace.theme,
             "photos_available": ctx.photos.available(),
         }
 
