@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from receipty.app import create_app
@@ -111,6 +112,46 @@ def test_all_view_hides_deleted_receipts(tmp_path: Path):
         page = client.get("/", params={"state": "deleted"})
         assert "Deleted One" in page.text
         assert "Visible One" not in page.text
+
+
+def test_ui_grid_view_pdf_attachment_gets_thumbnail(tmp_path: Path):
+    fitz = pytest.importorskip("fitz", reason="requires the documents extra (pymupdf)")
+    workspace = tmp_path / "workspace"
+    app = create_app(workspace, start_background=False)
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/v1/receipts", json={"fields": {"title": "Grid PDF", "date": "2026-12-27"}}
+        )
+        receipt_id = created.json()["id"]
+        pdf_file = workspace / "receipt-files" / "receipt.pdf"
+        pdf_file.parent.mkdir(parents=True, exist_ok=True)
+        document = fitz.open()
+        page = document.new_page()
+        page.insert_text((72, 72), "Total THB 425")
+        document.save(pdf_file)
+        document.close()
+        attached = client.post(
+            f"/api/v1/receipts/{receipt_id}/attachments", json={"path": "receipt-files/receipt.pdf"}
+        )
+        assert attached.status_code == 200
+        attachment_id = attached.json()["id"]
+        assert app.state.context.worker.process_one()
+
+        # The worker stored a thumbnail and the attachment is ready.
+        receipt = client.get(f"/api/v1/receipts/{receipt_id}").json()
+        attachment = receipt["attachments"][0]
+        assert attachment["status"] == "ready"
+        assert attachment["provider_metadata"].get("thumbnail", "").endswith(".jpg")
+
+        # The thumbnail endpoint serves the rendered first page.
+        thumbnail = client.get(f"/api/v1/attachments/{attachment_id}/thumbnail")
+        assert thumbnail.status_code == 200
+        assert thumbnail.headers["content-type"] == "image/jpeg"
+        assert thumbnail.content[:2] == b"\xff\xd8"
+
+        # The grid view uses the thumbnail endpoint instead of a placeholder.
+        page_html = client.get("/", params={"state": ""})
+        assert f"/api/v1/attachments/{attachment_id}/thumbnail" in page_html.text
 
 
 def test_ui_grid_view_renders_tiles_below_list(tmp_path: Path):

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 from pathlib import Path
 
 from sqlalchemy import select
@@ -75,17 +76,37 @@ class JobWorker:
             return True
 
     def _thumbnail(self, path: Path, attachment_id: str) -> Path | None:
-        if path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}:
-            return None
-        from PIL import Image
-
+        suffix = path.suffix.lower()
         destination = self.workspace.thumbnails / f"{attachment_id}.jpg"
-        with Image.open(path) as image:
-            image.thumbnail((640, 640))
-            if image.mode not in {"RGB", "L"}:
-                image = image.convert("RGB")
-            image.save(destination, "JPEG", quality=82)
-        return destination
+        if suffix in {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}:
+            from PIL import Image
+
+            with Image.open(path) as image:
+                image.thumbnail((640, 640))
+                if image.mode not in {"RGB", "L"}:
+                    image = image.convert("RGB")
+                image.save(destination, "JPEG", quality=82)
+            return destination
+        if suffix == ".pdf":
+            try:
+                import fitz
+            except ImportError:
+                return None
+            from PIL import Image
+
+            with fitz.open(path) as document:
+                if document.page_count == 0:
+                    return None
+                page = document.load_page(0)
+                rect = page.rect
+                zoom = 640 / max(rect.width, rect.height, 1)
+                pixmap = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+                image = Image.open(io.BytesIO(pixmap.tobytes("png")))
+                if image.mode not in {"RGB", "L"}:
+                    image = image.convert("RGB")
+                image.save(destination, "JPEG", quality=82)
+            return destination
+        return None
 
     def retry(self, attachment_id: str) -> None:
         with self.sessions() as session:
