@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block scripts %}<script src="/static/grid-view.js"></script>{% endblock %}
 {% block content %}
 <section class="toolbar">
   <form method="get" class="search">
@@ -41,6 +42,34 @@
     {% for attachment in receipt.attachments[:2] %}<small>{{ attachment.name }} — {{ attachment.status }}</small>{% endfor %}
   </a>
   {% else %}<p>No receipts found.</p>{% endfor %}
+</section>
+<section class="grid-view">
+  <h2>Grid</h2>
+  <div class="grid">
+    {% for receipt in receipts %}
+    {% set ns = namespace(thumb=none) %}
+    {% for attachment in receipt.attachments %}
+      {% if ns.thumb is none and (attachment.provider_metadata.thumbnail or (attachment.media_type and attachment.media_type.startswith("image/"))) %}
+        {% set ns.thumb = attachment %}
+      {% endif %}
+    {% endfor %}
+    <figure class="grid-tile" data-receipt="{{ receipt.id }}">
+      <a class="grid-thumb-link" href="/receipts/{{ receipt.id }}">
+        {% if ns.thumb %}
+        <img class="grid-thumb" loading="lazy" alt="{{ receipt.fields.get("title") or receipt.id }}"
+          src="{% if ns.thumb.provider_metadata.thumbnail %}/api/v1/attachments/{{ ns.thumb.id }}/thumbnail{% else %}/api/v1/attachments/{{ ns.thumb.id }}/content{% endif %}">
+        {% else %}
+        <span class="grid-thumb grid-placeholder">{{ receipt.attachments[0].name if receipt.attachments else "No attachment" }}</span>
+        {% endif %}
+        <figcaption class="grid-overlay">
+          <strong>{{ receipt.fields.get("title") or receipt.id }}</strong>
+          <span>{{ receipt.fields.get("date") or "todo" }} · {{ receipt.state }} · {{ receipt.attachments|length }} attachment(s)</span>
+        </figcaption>
+      </a>
+      <span class="grid-resize" title="Drag to resize" aria-hidden="true"></span>
+    </figure>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}
 

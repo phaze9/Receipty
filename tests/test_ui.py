@@ -43,17 +43,19 @@ def test_ui_sort_by_date_and_title(tmp_path: Path):
             )
             assert response.status_code == 303
 
+        def card_titles(page_text):
+            # Only the card list; the grid view below repeats titles in overlays.
+            cards = page_text.split('<section class="grid-view">')[0]
+            return [line.split("</strong>")[0].split("<strong>")[1] for line in cards.splitlines() if "<strong>" in line]
+
         page = client.get("/", params={"state": "", "sort": "date", "direction": "desc"})
-        titles = [line.split("</strong>")[0].split("<strong>")[1] for line in page.text.splitlines() if "<strong>" in line]
-        assert titles == ["Alpha", "Bravo", "Charlie"]
+        assert card_titles(page.text) == ["Alpha", "Bravo", "Charlie"]
 
         page = client.get("/", params={"state": "", "sort": "title", "direction": "asc"})
-        titles = [line.split("</strong>")[0].split("<strong>")[1] for line in page.text.splitlines() if "<strong>" in line]
-        assert titles == ["Alpha", "Bravo", "Charlie"]
+        assert card_titles(page.text) == ["Alpha", "Bravo", "Charlie"]
 
         page = client.get("/", params={"state": "", "sort": "title", "direction": "desc"})
-        titles = [line.split("</strong>")[0].split("<strong>")[1] for line in page.text.splitlines() if "<strong>" in line]
-        assert titles == ["Charlie", "Bravo", "Alpha"]
+        assert card_titles(page.text) == ["Charlie", "Bravo", "Alpha"]
 
         # REST endpoint supports the same sort params.
         data = client.get("/api/v1/receipts", params={"state": "", "sort": "date", "direction": "asc"}).json()
@@ -109,3 +111,51 @@ def test_all_view_hides_deleted_receipts(tmp_path: Path):
         page = client.get("/", params={"state": "deleted"})
         assert "Deleted One" in page.text
         assert "Visible One" not in page.text
+
+
+def test_ui_grid_view_renders_tiles_below_list(tmp_path: Path):
+    workspace = tmp_path / "workspace"
+    app = create_app(workspace, start_background=False)
+    with TestClient(app) as client:
+        # Receipt with an image attachment -> thumbnail via the content endpoint.
+        created = client.post(
+            "/api/v1/receipts", json={"fields": {"title": "Grid Image", "date": "2026-12-27"}}
+        )
+        image_id = created.json()["id"]
+        image_file = workspace / "receipt-files" / "scan.png"
+        image_file.parent.mkdir(parents=True, exist_ok=True)
+        image_file.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+        attached = client.post(
+            f"/api/v1/receipts/{image_id}/attachments", json={"path": "receipt-files/scan.png"}
+        )
+        assert attached.status_code == 200
+        attachment_id = attached.json()["id"]
+
+        # Receipt with a non-image attachment -> placeholder with the file name.
+        text_created = client.post(
+            "/api/v1/receipts", json={"fields": {"title": "Grid Text", "date": "todo"}}
+        )
+        text_id = text_created.json()["id"]
+        (workspace / "receipt-files" / "note.txt").write_text("hello")
+        assert client.post(
+            f"/api/v1/receipts/{text_id}/attachments", json={"path": "receipt-files/note.txt"}
+        ).status_code == 200
+
+        # Receipt without attachments -> "No attachment" placeholder.
+        client.post("/api/v1/receipts", json={"fields": {"title": "Grid Empty", "date": "todo"}})
+
+        page = client.get("/", params={"state": ""})
+        assert page.status_code == 200
+        # The grid section sits below the card list.
+        assert page.text.index('<section class="cards">') < page.text.index('<section class="grid-view">')
+        assert 'class="grid-tile" data-receipt="' + image_id in page.text
+        assert f"/api/v1/attachments/{attachment_id}/content" in page.text
+        assert "Grid Image" in page.text
+        assert "2026-12-27" in page.text
+        assert "note.txt" in page.text
+        assert "No attachment" in page.text
+        # Resize handle and persisted-size script are present.
+        assert "grid-resize" in page.text
+        assert "/static/grid-view.js" in page.text
+        js = client.get("/static/grid-view.js")
+        assert js.status_code == 200
