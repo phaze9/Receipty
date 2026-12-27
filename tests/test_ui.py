@@ -18,6 +18,7 @@ def test_ui_create_and_list_show_date(tmp_path: Path):
         list_page = client.get("/")
         assert list_page.status_code == 200
         assert "todo" in list_page.text
+        assert "Workspace: workspace" in list_page.text
         detail_page = client.get(response.headers["location"])
         assert detail_page.status_code == 200
         assert 'name="date" value="todo"' in detail_page.text

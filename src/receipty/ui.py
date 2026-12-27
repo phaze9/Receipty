@@ -48,6 +48,7 @@ def router() -> APIRouter:
                 {
                     "receipts": receipts, "query": query or "", "state": state,
                     "sort": sort, "direction": direction,
+                    "workspace_name": ctx.workspace.name,
                     "href_date": href("date", "asc" if sort == "date" and direction == "desc" else "desc"),
                     "href_title": href("title", "desc" if sort == "title" and direction == "asc" else "asc"),
                 },
@@ -93,6 +94,7 @@ def router() -> APIRouter:
                     "fields_json": json.dumps(extras, indent=2),
                     "purgeable": ctx.service.purgeable(receipt),
                     "retention_days": DELETE_RETENTION_DAYS,
+                    "workspace_name": ctx.workspace.name,
                 },
             )
 
@@ -165,7 +167,8 @@ def router() -> APIRouter:
         return templates.TemplateResponse(
             request, "photos.html",
             {"authorization": authorization, "albums": albums, "assets": assets,
-             "receipt_id": receipt_id, "error": error},
+             "receipt_id": receipt_id, "error": error,
+             "workspace_name": ctx.workspace.name},
         )
 
     @ui.post("/photos/authorize")

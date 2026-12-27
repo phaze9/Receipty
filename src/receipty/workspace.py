@@ -18,6 +18,11 @@ class Workspace:
     config: Path
     lock: Path
 
+    @property
+    def name(self) -> str:
+        """Human-readable workspace name: the root folder's name."""
+        return self.root.name
+
     @classmethod
     def open(cls, root: str | Path, *, create: bool = True) -> "Workspace":
         root_path = Path(root).expanduser().resolve()
