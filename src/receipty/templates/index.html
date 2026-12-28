@@ -6,6 +6,7 @@
     <input name="query" value="{{ query }}" placeholder="Search receipts and extracted text">
     {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">
     <input type="hidden" name="direction" value="{{ direction }}">{% endif %}
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
     <select name="state" onchange="this.form.submit()">
       {% for value in ["draft", "active", "archived", "deleted", ""] %}
       <option value="{{ value }}" {% if state == value %}selected{% endif %}>{{ value or "all" }}</option>
@@ -15,6 +16,7 @@
   </form>
   <form method="post" action="/receipts" class="quick-create">
     <input name="title" placeholder="New receipt title" required>
+    <input name="tags" class="tags-input" placeholder="tags, comma-separated">
     <span class="date-field">
       <input type="date" class="date-picker">
       <input type="hidden" name="date" value="todo">
@@ -30,6 +32,14 @@
   <a class="{% if sort == 'date' %}active{% endif %}" href="{{ href_date }}">Date{% if sort == 'date' %} {{ '↑' if direction == 'asc' else '↓' }}{% endif %}</a>
   <a class="{% if sort == 'title' %}active{% endif %}" href="{{ href_title }}">Title{% if sort == 'title' %} {{ '↑' if direction == 'asc' else '↓' }}{% endif %}</a>
 </section>
+{% if tag_items %}
+<section class="tag-bar">
+  <span>Tags</span>
+  {% for item in tag_items %}
+  <a class="{% if tag == item.tag %}active{% endif %}" href="{{ item.href }}">{{ item.tag }} ({{ item.count }})</a>
+  {% endfor %}
+</section>
+{% endif %}
 <section class="cards">
   {% for receipt in receipts %}
   <a class="card" href="/receipts/{{ receipt.id }}">
@@ -39,6 +49,10 @@
     </div>
     {% set description = receipt.fields.get("description") %}
     {% if description %}<small class="card-desc">{{ description }}</small>{% endif %}
+    {% set card_tags = receipt.fields.get("tags") %}
+    {% if card_tags is sequence and card_tags is not string and card_tags %}
+    <small class="card-tags">{% for t in card_tags %}<span class="tag-chip">{{ t }}</span>{% endfor %}</small>
+    {% endif %}
     {% for attachment in receipt.attachments[:2] %}<small>{{ attachment.name }} — {{ attachment.status }}</small>{% endfor %}
   </a>
   {% else %}<p>No receipts found.</p>{% endfor %}

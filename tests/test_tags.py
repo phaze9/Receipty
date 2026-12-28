@@ -1,0 +1,196 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from receipty.app import create_app
+from receipty.database import session_scope
+from receipty.models import Receipt
+
+
+def _create(client: TestClient, fields: dict) -> dict:
+    response = client.post("/api/v1/receipts", json={"fields": fields})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def _ids(client: TestClient):
+    def ids(params):
+        return [item["id"] for item in client.get("/api/v1/receipts", params=params).json()]
+    return ids
+
+
+def test_create_and_patch_normalize_tags(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        receipt = _create(client, {"title": "T", "date": "todo", "tags": [" Food ", "FOOD", "travel"]})
+        assert receipt["fields"]["tags"] == ["food", "travel"]
+
+        receipt = _create(client, {"title": "T2", "date": "todo", "tags": "food"})
+        assert receipt["fields"]["tags"] == ["food"]
+
+        receipt = _create(client, {"title": "T3", "date": "todo", "tags": []})
+        assert "tags" not in receipt["fields"]
+        receipt = _create(client, {"title": "T4", "date": "todo", "tags": ["", "  "]})
+        assert "tags" not in receipt["fields"]
+
+        for bad in (5, ["ok", 3], {"a": 1}):
+            response = client.post("/api/v1/receipts", json={"fields": {"title": "T5", "date": "todo", "tags": bad}})
+            assert response.status_code == 400, bad
+
+        # Patch replaces the whole fields object; tags are normalized on write.
+        patched = client.patch(
+            f"/api/v1/receipts/{receipt['id']}",
+            json={"fields": {"title": "T3", "date": "todo", "tags": ["New", " new "]}},
+        )
+        assert patched.status_code == 200
+        assert patched.json()["fields"]["tags"] == ["new"]
+
+        # Omitting tags in a full fields replacement drops them.
+        patched = client.patch(
+            f"/api/v1/receipts/{receipt['id']}",
+            json={"fields": {"title": "T3", "date": "todo"}},
+        )
+        assert patched.status_code == 200
+        assert "tags" not in patched.json()["fields"]
+
+        bad = client.patch(
+            f"/api/v1/receipts/{receipt['id']}",
+            json={"fields": {"title": "T3", "date": "todo", "tags": [None]}},
+        )
+        assert bad.status_code == 400
+
+
+def test_rest_tag_filter_and_tag_counts(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        a = _create(client, {"title": "A", "date": "todo", "tags": ["food", "travel"]})
+        b = _create(client, {"title": "B", "date": "todo", "tags": ["food"]})
+        _create(client, {"title": "C", "date": "todo"})
+        deleted = _create(client, {"title": "D", "date": "todo", "tags": ["food"]})
+        assert client.patch(f"/api/v1/receipts/{deleted['id']}", json={"state": "deleted"}).status_code == 200
+
+        ids = _ids(client)
+        # Unsorted listing has no guaranteed order; compare as sets.
+        assert set(ids({"tag": "food"})) == {a["id"], b["id"]}
+        assert ids({"tag": ["food", "travel"]}) == [a["id"]]  # AND semantics
+        assert set(ids({"tag": "FOOD"})) == {a["id"], b["id"]}  # case-insensitive
+        assert ids({"tag": "nonexistent"}) == []
+        assert ids({"state": "deleted", "tag": "food"}) == [deleted["id"]]
+
+        counts = client.get("/api/v1/tags").json()
+        # Deleted receipts are excluded; most used first, then alphabetical.
+        assert counts == [{"tag": "food", "count": 2}, {"tag": "travel", "count": 1}]
+
+
+def test_ui_tag_bar_quick_create_and_filter(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        created = client.post(
+            "/receipts",
+            data={"title": "Groceries", "date": "todo", "tags": "Food, Travel"},
+            follow_redirects=False,
+        )
+        assert created.status_code == 303
+        _create(client, {"title": "Flight", "date": "todo", "tags": ["travel"]})
+
+        page = client.get("/").text
+        assert "tag-bar" in page
+        assert "food (1)" in page and "travel (2)" in page  # sorted by count desc
+        assert "tag-chip" in page  # chips rendered on cards
+        assert 'name="tags"' in page  # quick-create tags input
+
+        filtered = client.get("/", params={"tag": "food"}).text
+        assert "Groceries" in filtered
+        assert "Flight" not in filtered
+        assert '<input type="hidden" name="tag" value="food">' in filtered
+        assert 'class="active" href=' in filtered  # active tag chip
+
+        # Tag survives a state switch through the search form.
+        switched = client.get("/", params={"tag": "food", "state": "active"}).text
+        assert '<input type="hidden" name="tag" value="food">' in switched
+
+        # Clicking the active chip clears the filter.
+        page_with_tag = client.get("/", params={"tag": "food"}).text
+        active_line = next(
+            line for line in page_with_tag.splitlines() if 'class="active"' in line and ">food" in line
+        )
+        assert "tag=" not in active_line
+
+
+def test_ui_editor_tags_field(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        receipt = _create(client, {"title": "Latte", "date": "todo", "tags": ["food"], "vendor": "Lotus"})
+        page = client.get(f"/receipts/{receipt['id']}").text
+        assert 'name="tags" value="food"' in page
+        textarea = page.split('<textarea name="fields_json" rows="10">', 1)[1].split("</textarea>", 1)[0]
+        assert '"tags"' not in textarea  # tags no longer live in the JSON textarea
+
+        updated = client.post(
+            f"/receipts/{receipt['id']}",
+            data={
+                "title": "Latte",
+                "date": "todo",
+                "description": "",
+                "tags": "Drinks, Cafe",
+                "fields_json": '{"vendor": "Lotus"}',
+                "state": "draft",
+            },
+            follow_redirects=False,
+        )
+        assert updated.status_code == 303
+        after = client.get(f"/api/v1/receipts/{receipt['id']}").json()
+        assert after["fields"]["tags"] == ["drinks", "cafe"]
+        assert after["fields"]["vendor"] == "Lotus"  # unrelated fields preserved
+
+        # Clearing the tags input removes tags; empty input does not break save.
+        client.post(
+            f"/receipts/{receipt['id']}",
+            data={
+                "title": "Latte",
+                "date": "todo",
+                "description": "",
+                "tags": "",
+                "fields_json": '{"vendor": "Lotus"}',
+                "state": "draft",
+            },
+            follow_redirects=False,
+        )
+        after = client.get(f"/api/v1/receipts/{receipt['id']}").json()
+        assert "tags" not in after["fields"]
+
+
+def test_legacy_tag_shapes_tolerated(tmp_path: Path):
+    """Read paths must not break on legacy junk tags written before normalization."""
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        with session_scope(app.state.context.sessions) as session:
+            legacy = Receipt(state="draft", origin="manual", fields={"title": "Legacy", "date": "todo", "tags": "Food"})
+            junk = Receipt(state="draft", origin="manual", fields={"title": "Junk", "date": "todo", "tags": 5})
+            session.add_all([legacy, junk])
+            session.flush()
+            legacy_id, junk_id = legacy.id, junk.id
+
+        ids = [item["id"] for item in client.get("/api/v1/receipts", params={"tag": "food"}).json()]
+        assert ids == [legacy_id]  # legacy string tag matches case-insensitively
+
+        counts = {item["tag"]: item["count"] for item in client.get("/api/v1/tags").json()}
+        assert counts.get("food") == 1
+        assert "5" not in counts or counts["5"] == 1  # junk coerced to text, never crashes
+
+        assert client.get(f"/receipts/{legacy_id}").status_code == 200
+        assert client.get(f"/receipts/{junk_id}").status_code == 200
+        assert client.get("/").status_code == 200  # card list renders tag chips safely
+
+
+def test_merge_unions_tags(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        target = _create(client, {"title": "Target", "date": "todo", "tags": ["food"]})
+        source = _create(client, {"title": "Source", "date": "todo", "tags": ["TRAVEL", "food"]})
+        merged = client.post(
+            "/api/v1/receipts/merge",
+            json={"source_ids": [target["id"], source["id"]], "target_id": target["id"]},
+        )
+        assert merged.status_code == 200
+        assert merged.json()["fields"]["tags"] == ["food", "travel"]

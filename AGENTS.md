@@ -18,7 +18,10 @@ server over a SQLite database. See README.md for setup and usage.
 - Receipts are arbitrary JSON fields; use `title` (required) and `date`
   (required; `"todo"` when unknown). `description` is optional and removed when
   identical to the title. Organize with `tags` (list of lowercase English
-  strings), never a `category` field.
+  strings, normalized on write: trimmed, lowercased, deduplicated), never a
+  `category` field. Filter via the repeatable REST `tag` param or MCP
+  `search_receipts(tags=[...])` (AND semantics); `GET /api/v1/tags` /
+  `list_tags` return tag counts.
 - REST and MCP field updates REPLACE the entire fields object — fetch first,
   merge, preserve unrelated fields.
 - Tests: `PYTHONPATH=src pytest`.

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import String, case, cast, or_, select
+from sqlalchemy import String, case, cast, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from .extraction import file_identity
@@ -32,6 +32,47 @@ def require_date(fields: dict) -> None:
         raise ValueError("date is required and must be a non-empty string (use \"todo\" if unknown)")
 
 
+def normalize_tag_list(value: object) -> list[str]:
+    """Validate a tags value and return trimmed, lowercased, deduplicated tags."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        raise ValueError("tags must be a list of strings")
+    tags: list[str] = []
+    for item in value:
+        if not isinstance(item, str):
+            raise ValueError("tags must be a list of strings")
+        tag = item.strip().lower()
+        if tag and tag not in tags:
+            tags.append(tag)
+    return tags
+
+
+def coerce_tag_list(*values: object) -> list[str]:
+    """Leniently normalize tag values, ignoring entries that are not strings."""
+    tags: list[str] = []
+    for value in values:
+        if isinstance(value, str):
+            value = [value]
+        if isinstance(value, list):
+            for item in value:
+                if isinstance(item, str):
+                    tag = item.strip().lower()
+                    if tag and tag not in tags:
+                        tags.append(tag)
+    return tags
+
+
+def with_normalized_tags(fields: dict) -> dict:
+    """Return a copy of fields with tags validated, normalized, and pruned."""
+    fields = dict(fields)
+    if "tags" in fields:
+        tags = normalize_tag_list(fields.pop("tags"))
+        if tags:
+            fields["tags"] = tags
+    return fields
+
+
 class ReceiptService:
     def __init__(self, workspace: Workspace, sessions: sessionmaker[Session]):
         self.workspace = workspace
@@ -50,7 +91,7 @@ class ReceiptService:
     def create(self, session: Session, body: ReceiptCreate, *, origin: str = "manual") -> Receipt:
         require_title(body.fields)
         require_date(body.fields)
-        receipt = Receipt(state=body.state, origin=origin, fields=body.fields)
+        receipt = Receipt(state=body.state, origin=origin, fields=with_normalized_tags(body.fields))
         session.add(receipt)
         session.flush()
         return receipt
@@ -62,7 +103,7 @@ class ReceiptService:
         if body.fields is not None:
             require_title(body.fields)
             require_date(body.fields)
-            receipt.fields = body.fields
+            receipt.fields = with_normalized_tags(body.fields)
         if body.state is not None:
             if body.state == "deleted" and receipt.state != "deleted":
                 receipt.deleted_at = datetime.now(timezone.utc)
@@ -103,7 +144,8 @@ class ReceiptService:
 
     def list(
         self, session: Session, *, query: str | None = None, state: str | None = None,
-        field_filters: dict[str, Any] | None = None, offset: int = 0, limit: int = 50,
+        field_filters: dict[str, Any] | None = None, tags: list[str] | None = None,
+        offset: int = 0, limit: int = 50,
         sort: str | None = None, direction: str = "asc", exclude_deleted: bool = False,
     ) -> list[Receipt]:
         if sort is not None and sort not in ("date", "title"):
@@ -131,6 +173,18 @@ class ReceiptService:
             statement = statement.where(Receipt.state != "deleted")
         for key, value in (field_filters or {}).items():
             statement = statement.where(Receipt.fields[key].as_string() == str(value))
+        for index, raw_tag in enumerate(tags or []):
+            tag = raw_tag.strip().lower()
+            if not tag:
+                continue
+            tag_rows = func.json_each(
+                cast(Receipt.fields, String), "$.tags"
+            ).table_valued("value", name=f"tag_filter_{index}")
+            statement = statement.where(
+                select(tag_rows.c.value)
+                .where(func.lower(tag_rows.c.value) == tag)
+                .exists()
+            )
         if query:
             pattern = f"%{query}%"
             statement = statement.where(
@@ -142,6 +196,21 @@ class ReceiptService:
             )
         statement = statement.offset(offset).limit(limit)
         return list(session.scalars(statement))
+
+    def tag_counts(self, session: Session) -> list[dict[str, int]]:
+        """Count non-deleted receipts per tag, most used first."""
+        statement = text(
+            "SELECT lower(je.value) AS tag, count(*) AS count "
+            "FROM receipts, json_each(receipts.fields, '$.tags') AS je "
+            "WHERE receipts.state != 'deleted' "
+            "GROUP BY lower(je.value) "
+            "ORDER BY count(*) DESC, lower(je.value)"
+        )
+        return [
+            {"tag": row.tag, "count": row.count}
+            for row in session.execute(statement)
+            if isinstance(row.tag, str) and row.tag
+        ]
 
     def attach_file(self, session: Session, receipt_id: str, path: str | Path) -> Attachment:
         receipt = self.get(session, receipt_id)
@@ -209,6 +278,10 @@ class ReceiptService:
                 attachment.receipt_id = target.id
             merged = dict(source.fields)
             merged.update(target.fields)
+            # Tags union across merged receipts instead of target-wins replacement.
+            tags = coerce_tag_list(target.fields.get("tags"), source.fields.get("tags"))
+            if tags:
+                merged["tags"] = tags
             target.fields = merged
             source.state = "archived"
         require_title(target.fields)

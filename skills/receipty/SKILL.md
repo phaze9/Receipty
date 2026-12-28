@@ -26,9 +26,11 @@ only when it cannot be determined from the request or existing connection.
 
 ## Receipt workflows
 
-- Search with `search_receipts(query, state, field_filters, offset, limit)` and
+- Search with `search_receipts(query, state, field_filters, tags, offset, limit)` and
   inspect candidates with `get_receipt(receipt_id)`. Search matches JSON fields
-  and extracted attachment text using SQL LIKE. Paginate with a stable collection
+  and extracted attachment text using SQL LIKE; `tags` keeps only receipts
+  carrying all listed tags (case-insensitive). `list_tags()` returns every tag
+  with its receipt count, most used first. Paginate with a stable collection
   before claiming complete results; the default page is 50, maximum 200.
   Without a state filter, archived receipts are included; deleted receipts are
   excluded (pass `state="deleted"` to list only deleted receipts).
@@ -43,6 +45,8 @@ only when it cannot be determined from the request or existing connection.
 - Field conventions (user-corrected): receipts use a `tags` field (list of
   strings), not a `category` field. Tags are always lowercase English, e.g.
   `"tip"`, `"household"` — never `"Tipp"`/`"Haushalt"` or any other language.
+  Tags are normalized on write (trimmed, lowercased, deduplicated; empty tags
+  dropped), so submit them already normalized.
 - Before `update_receipt`, fetch the current receipt and merge requested field
   changes locally: **the submitted fields object replaces all existing fields**.
   Omit `fields` when changing only state. Preserve unrelated user data.

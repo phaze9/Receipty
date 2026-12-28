@@ -33,17 +33,26 @@ def build_mcp(context):
     @mcp.tool()
     def search_receipts(
         query: str | None = None, state: str | None = None,
-        field_filters: dict[str, Any] | None = None, offset: int = 0, limit: int = 50
+        field_filters: dict[str, Any] | None = None, tags: list[str] | None = None,
+        offset: int = 0, limit: int = 50
     ) -> list[dict[str, Any]]:
         """List or full-text search receipts and extracted attachment content.
 
-        Deleted receipts are excluded unless state="deleted" is given."""
+        Deleted receipts are excluded unless state="deleted" is given.
+        tags keeps only receipts carrying all listed tags (case-insensitive)."""
         with session_scope(context.sessions) as session:
             receipts = context.service.list(
                 session, query=query, state=state, field_filters=field_filters,
+                tags=tags,
                 offset=offset, limit=min(limit, 200), exclude_deleted=not state
             )
             return [ReceiptOut.model_validate(receipt).model_dump(mode="json") for receipt in receipts]
+
+    @mcp.tool()
+    def list_tags() -> list[dict[str, int]]:
+        """List tags with receipt counts, most used first. Deleted receipts are excluded."""
+        with session_scope(context.sessions) as session:
+            return context.service.tag_counts(session)
 
     @mcp.tool()
     def get_receipt(receipt_id: str) -> dict[str, Any]:

@@ -38,6 +38,11 @@ class ReceiptOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class TagCountOut(BaseModel):
+    tag: str
+    count: int
+
+
 class ReceiptCreate(BaseModel):
     fields: dict[str, Any] = Field(default_factory=dict)
     state: Literal["draft", "active"] = "draft"

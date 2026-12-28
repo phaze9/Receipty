@@ -8,7 +8,8 @@ interpreting a response as a result. The server accepts loopback connections.
 | --- | --- | --- |
 | Workspace | `GET /workspace` | Returns workspace metadata: root and receipt-files paths, theme, photo availability |
 | Discover files | `POST /workspace/rescan` | No body |
-| Search/list | `GET /receipts` | Query: `query`, `state`, `field_key`, `field_value`, `offset`, `limit` (1–200) |
+| Search/list | `GET /receipts` | Query: `query`, `state`, `field_key`, `field_value`, `tag` (repeatable), `offset`, `limit` (1–200) |
+| Tag counts | `GET /tags` | Returns `[{"tag": ..., "count": ...}]`, most used first; deleted receipts excluded |
 | Get receipt | `GET /receipts/{id}` | Includes fields and attachment extraction results |
 | Create | `POST /receipts` | `{"fields": {...}, "state": "draft"}` |
 | Update | `PATCH /receipts/{id}` | Optional `fields` (full replacement), `state` (`draft`, `active`, `archived`, `deleted`) |
@@ -27,6 +28,9 @@ interpreting a response as a result. The server accepts loopback connections.
 | Link album | `POST /receipts/{id}/photos/albums` | `{"album_id": "...", "mode": "dynamic"}` or snapshot |
 
 REST exposes one field filter per request; MCP accepts a `field_filters` object.
+The repeatable `tag` parameter ANDs: a receipt must carry all listed tags
+(case-insensitive). Tags are normalized on write (trimmed, lowercased,
+deduplicated; an empty list removes the field).
 Query results are ordered by most recently updated receipt. Detaching a file in
 the watched tree can allow a later scan to register it as a new draft; detachment
 is not an exclusion mechanism. Deleted receipts are excluded from list/search

@@ -10,7 +10,7 @@ from .database import session_scope
 from .models import Attachment, Job
 from .schemas import (
     AttachFile, AttachmentOut, MergeRequest, PhotoAlbumLink, PhotoAssetLink,
-    ReceiptCreate, ReceiptOut, ReceiptPatch,
+    ReceiptCreate, ReceiptOut, ReceiptPatch, TagCountOut,
 )
 from .service import NotFoundError
 from .receipt_log import format_fields, log_action
@@ -56,6 +56,7 @@ def router() -> APIRouter:
         state: str | None = None,
         field_key: str | None = None,
         field_value: str | None = None,
+        tag: list[str] | None = Query(None),
         offset: int = Query(0, ge=0),
         limit: int = Query(50, ge=1, le=200),
         sort: str | None = None,
@@ -67,11 +68,18 @@ def router() -> APIRouter:
                 return ctx.service.list(
                     session, query=query, state=state,
                     field_filters={field_key: field_value} if field_key and field_value is not None else None,
+                    tags=tag,
                     offset=offset, limit=limit, sort=sort, direction=direction,
                     exclude_deleted=not state,
                 )
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from exc
+
+    @api.get("/tags")
+    def list_tags(request: Request) -> list[TagCountOut]:
+        ctx = context(request)
+        with session_scope(ctx.sessions) as session:
+            return ctx.service.tag_counts(session)
 
     @api.post("/receipts", response_model=ReceiptOut, status_code=201)
     def create_receipt(request: Request, body: ReceiptCreate):

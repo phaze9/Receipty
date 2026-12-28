@@ -11,6 +11,7 @@
 <dl class="readonly-fields">
   <dt>Date</dt><dd>{{ date }}</dd>
   {% if description %}<dt>Description</dt><dd>{{ description }}</dd>{% endif %}
+  {% if tags_label %}<dt>Tags</dt><dd>{{ tags_label }}</dd>{% endif %}
   <dt>State</dt><dd>{{ receipt.state }}</dd>
   <dt>Additional fields</dt><dd><pre>{{ fields_json }}</pre></dd>
 </dl>
@@ -32,6 +33,9 @@
   </div>
   <label>Description
     <textarea name="description" rows="4">{{ description }}</textarea>
+  </label>
+  <label>Tags (comma-separated)
+    <input name="tags" value="{{ tags_label }}" placeholder="food, travel">
   </label>
   <label>State
     <select name="state">

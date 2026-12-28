@@ -7,7 +7,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .service import DELETE_RETENTION_DAYS
+from .service import DELETE_RETENTION_DAYS, coerce_tag_list
 from .database import session_scope
 from .receipt_log import format_fields, log_action
 from .photos import PhotosUnavailable
@@ -27,6 +27,7 @@ def router() -> APIRouter:
         state: str = "draft",
         sort: str | None = None,
         direction: str | None = None,
+        tag: str | None = None,
     ):
         ctx = request.app.state.context
         if sort not in ("date", "title"):
@@ -35,19 +36,31 @@ def router() -> APIRouter:
             direction = "desc" if sort == "date" else "asc"
         if sort and not direction:
             direction = "desc" if sort == "date" else "asc"
+        tag = tag.strip().lower() if tag and tag.strip() else None
         with session_scope(ctx.sessions) as session:
-            receipts = ctx.service.list(session, query=query, state=state or None, sort=sort, direction=direction or "asc", exclude_deleted=not state)
+            receipts = ctx.service.list(session, query=query, state=state or None, sort=sort, direction=direction or "asc", tags=[tag] if tag else None, exclude_deleted=not state)
+            counts = ctx.service.tag_counts(session)
             params = {"state": state}
             if query:
                 params["query"] = query
+            if tag:
+                params["tag"] = tag
             def href(field, dir):
                 return "/?" + urlencode({**params, "sort": field, "direction": dir})
+            def tag_href(item_tag):
+                merged = {**params, "tag": None if tag == item_tag else item_tag}
+                return "/?" + urlencode({k: v for k, v in merged.items() if v is not None})
+            tag_items = [
+                {"tag": item["tag"], "count": item["count"], "href": tag_href(item["tag"])}
+                for item in counts
+            ]
             return templates.TemplateResponse(
                 request,
                 "index.html",
                 {
                     "receipts": receipts, "query": query or "", "state": state,
-                    "sort": sort, "direction": direction,
+                    "sort": sort, "direction": direction, "tag": tag,
+                    "tag_items": tag_items,
                     "workspace_name": ctx.workspace.name,
                     "theme": ctx.workspace.theme,
                     "href_date": href("date", "asc" if sort == "date" and direction == "desc" else "desc"),
@@ -56,7 +69,7 @@ def router() -> APIRouter:
             )
 
     @ui.post("/receipts")
-    def create(request: Request, title: str = Form(""), date: str = Form(""), description: str = Form("")):
+    def create(request: Request, title: str = Form(""), date: str = Form(""), description: str = Form(""), tags: str = Form("")):
         ctx = request.app.state.context
         fields = {}
         if title:
@@ -65,6 +78,8 @@ def router() -> APIRouter:
             fields["date"] = date
         if description:
             fields["description"] = description
+        if tags:
+            fields["tags"] = tags.split(",")
         try:
             with session_scope(ctx.sessions) as session:
                 receipt = ctx.service.create(session, ReceiptCreate(fields=fields))
@@ -83,7 +98,8 @@ def router() -> APIRouter:
         ctx = request.app.state.context
         with session_scope(ctx.sessions) as session:
             receipt = ctx.service.get(session, receipt_id)
-            extras = {k: v for k, v in receipt.fields.items() if k not in ("title", "date", "description")}
+            extras = {k: v for k, v in receipt.fields.items() if k not in ("title", "date", "description", "tags")}
+            tags_label = ", ".join(coerce_tag_list(receipt.fields.get("tags")))
             return templates.TemplateResponse(
                 request,
                 "detail.html",
@@ -92,6 +108,7 @@ def router() -> APIRouter:
                     "title": receipt.fields.get("title", ""),
                     "date": receipt.fields.get("date", ""),
                     "description": receipt.fields.get("description", ""),
+                    "tags_label": tags_label,
                     "fields_json": json.dumps(extras, indent=2),
                     "purgeable": ctx.service.purgeable(receipt),
                     "retention_days": DELETE_RETENTION_DAYS,
@@ -107,6 +124,7 @@ def router() -> APIRouter:
         title: str = Form(""),
         date: str = Form(""),
         description: str = Form(""),
+        tags: str = Form(""),
         fields_json: str = Form(...),
         state: str = Form(...),
     ):
@@ -119,9 +137,12 @@ def router() -> APIRouter:
         extras.pop("title", None)
         extras.pop("date", None)
         extras.pop("description", None)
+        extras.pop("tags", None)
         fields = {**extras, "title": title, "date": date}
         if description:
             fields["description"] = description
+        if tags:
+            fields["tags"] = tags.split(",")
         ctx = request.app.state.context
         try:
             with session_scope(ctx.sessions) as session:

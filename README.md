@@ -18,15 +18,22 @@ If `description` is identical to `title`, it is removed. Legacy receipts missing
 a title or date are backfilled on startup
 (title from description or first attachment name, date to `"todo"`). Organize
 receipts with `tags`, a list of lowercase English strings,
-instead of a `category` field. A receipt can have multiple tags:
+instead of a `category` field. A receipt can have multiple tags. Tags are
+first-class: they are normalized on write (trimmed, lowercased,
+deduplicated) and empty tags are dropped:
 
 ```json
 {"title": "Example receipt", "date": "2026-11-27", "tags": ["food", "travel"]}
 ```
 
-The browser editor exposes title, date and description separately (description as a
-multi-line field); enter tags in Additional fields as JSON. Receipt search
-matches tags along with other fields and extracted text. Through REST or MCP,
+The browser editor exposes title, date, description and tags separately
+(description as a multi-line field, tags comma-separated). The list view
+shows a tag bar with receipt counts; clicking a tag filters the list.
+Receipt search matches tags along with other fields and extracted text.
+REST accepts a repeatable `tag` query parameter (a receipt must carry all
+listed tags, case-insensitive), and `GET /api/v1/tags` returns every tag
+with its receipt count. The MCP `search_receipts` tool accepts a `tags`
+list and `list_tags` returns the counts. Through REST or MCP,
 submitting `fields` replaces the entire fields object, so fetch the receipt
 first and preserve unrelated fields.
 
@@ -65,8 +72,8 @@ To connect Hermes Agent, register the server with:
 hermes mcp add receipty --url http://127.0.0.1:9000/mcp/
 ```
 
-This exposes 16 tools (workspace_info, rescan_workspace, search_receipts,
-get_receipt, create_receipt, update_receipt, attach_workspace_file,
+This exposes 17 tools (workspace_info, rescan_workspace, search_receipts,
+list_tags, get_receipt, create_receipt, update_receipt, attach_workspace_file,
 merge_receipts, archive_receipt, restore_receipt, purge_receipt, retry_extraction,
 list_photos_albums, list_photos_assets, link_photos_asset, link_photos_album),
 prefixed `mcp_receipty_*`. MCP tools load at session start — start a new
