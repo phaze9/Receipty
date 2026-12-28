@@ -6,6 +6,7 @@ import fcntl
 from dataclasses import dataclass
 from pathlib import Path
 
+from .extraction import DEFAULT_OCR_LANGUAGES, resolve_ocr_languages
 from .theme import DEFAULT_THEME, resolve
 
 
@@ -35,6 +36,17 @@ class Workspace:
         if not isinstance(config, dict):
             return DEFAULT_THEME
         return resolve(config.get("theme"))
+
+    @property
+    def ocr_languages(self) -> str:
+        """Configured Tesseract OCR language spec; missing, unreadable, or invalid values fall back to the default."""
+        try:
+            config = json.loads(self.config.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return DEFAULT_OCR_LANGUAGES
+        if not isinstance(config, dict):
+            return DEFAULT_OCR_LANGUAGES
+        return resolve_ocr_languages(config.get("ocr_languages"))
 
     @classmethod
     def open(cls, root: str | Path, *, create: bool = True) -> "Workspace":
@@ -68,7 +80,12 @@ class Workspace:
         if not self.config.exists():
             self.config.write_text(
                 json.dumps(
-                    {"version": 1, "receipt_files": "receipt-files", "theme": DEFAULT_THEME},
+                    {
+                        "version": 1,
+                        "receipt_files": "receipt-files",
+                        "theme": DEFAULT_THEME,
+                        "ocr_languages": DEFAULT_OCR_LANGUAGES,
+                    },
                     indent=2,
                 ) + "\n",
                 encoding="utf-8",

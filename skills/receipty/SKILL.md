@@ -80,8 +80,10 @@ error or when an existing source file has changed; rescanning alone does not
 refresh extraction for existing files. Use bounded polling and report pending
 work if it does not finish during the task.
 
-Image OCR uses Tesseract with `eng+tha`. PDF and DOCX extraction require the
-`documents` extra; methods such as `unavailable:pymupdf` signal missing support.
+Image OCR uses Tesseract with the workspace's `ocr_languages` setting from
+`.receipty/workspace.json` (default `eng`; e.g. `eng+tha` for Thai receipts).
+PDF and DOCX extraction require the `documents` extra; methods such as
+`unavailable:pymupdf` signal missing support.
 Text extraction does not automatically populate structured merchant, date,
 currency, or amount fields. Derive those from source evidence, preserve original
 Thai text when useful, and flag ambiguous totals or dates rather than inventing

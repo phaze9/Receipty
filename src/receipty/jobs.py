@@ -49,7 +49,7 @@ class JobWorker:
                 if not attachment or not attachment.path:
                     raise FileNotFoundError("Attachment has no local file")
                 path = self.workspace.absolute_path(attachment.path)
-                result = extract(path)
+                result = extract(path, ocr_languages=self.workspace.ocr_languages)
                 attachment.sha256 = result.sha256
                 attachment.size = result.size
                 attachment.media_type = result.media_type
