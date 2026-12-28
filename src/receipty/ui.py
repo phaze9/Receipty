@@ -40,7 +40,11 @@ def router() -> APIRouter:
             direction = "desc" if sort == "date" else "asc"
         tag = tag.strip().lower() if tag and tag.strip() else None
         with session_scope(ctx.sessions) as session:
-            receipts = ctx.service.list(session, query=query, state=state or None, sort=sort, direction=direction or "asc", tags=[tag] if tag else None, exclude_deleted=not state)
+            list_args = dict(
+                query=query, state=state or None, sort=sort,
+                direction=direction or "asc", exclude_deleted=not state,
+            )
+            receipts = ctx.service.list(session, tags=[tag] if tag else None, **list_args)
             counts = ctx.service.tag_counts(session)
             params = {"state": state}
             if query:
@@ -56,6 +60,9 @@ def router() -> APIRouter:
                 {"tag": item["tag"], "count": item["count"], "href": tag_href(item["tag"])}
                 for item in counts
             ]
+            # "all" chip: receipts visible without any tag filter; clicking clears the tag.
+            all_count = len(receipts) if not tag else len(ctx.service.list(session, tags=None, **list_args))
+            all_href = "/?" + urlencode({k: v for k, v in params.items() if v is not None and k != "tag"})
             amount_total = amount_summary(receipts) if ctx.workspace.show_amount else None
             return templates.TemplateResponse(
                 request,
@@ -64,6 +71,7 @@ def router() -> APIRouter:
                     "receipts": receipts, "query": query or "", "state": state,
                     "sort": sort, "direction": direction, "tag": tag,
                     "tag_items": tag_items,
+                    "all_count": all_count, "all_href": all_href,
                     "show_amount": ctx.workspace.show_amount,
                     "amount_total": amount_total,
                     "workspace_name": ctx.workspace.name,

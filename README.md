@@ -28,7 +28,9 @@ deduplicated) and empty tags are dropped:
 
 The browser editor exposes title, date, description, tags and amount separately
 (description as a multi-line field, tags comma-separated). The list view
-shows a tag bar with receipt counts; clicking a tag filters the list.
+shows a tag bar led by an `all` chip (selected by default, counting every
+receipt regardless of tags); clicking a tag filters the list and deselects
+`all`, clicking `all` clears the tag filter.
 Receipt search matches tags along with other fields and extracted text.
 REST accepts a repeatable `tag` query parameter (a receipt must carry all
 listed tags, case-insensitive), and `GET /api/v1/tags` returns every tag

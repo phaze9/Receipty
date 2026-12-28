@@ -35,6 +35,7 @@
 {% if tag_items %}
 <section class="tag-bar">
   <span>Tags</span>
+  <a class="{% if not tag %}active{% endif %}" href="{{ all_href }}">all ({{ all_count }})</a>
   {% for item in tag_items %}
   <a class="{% if tag == item.tag %}active{% endif %}" href="{{ item.href }}">{{ item.tag }} ({{ item.count }})</a>
   {% endfor %}

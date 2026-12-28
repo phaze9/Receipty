@@ -99,15 +99,32 @@ def test_ui_tag_bar_quick_create_and_filter(tmp_path: Path):
         assert "tag-chip" in page  # chips rendered on cards
         assert 'name="tags"' in page  # quick-create tags input
 
+        # "all" chip leads the bar and is selected by default.
+        all_line = next(line for line in page.splitlines() if ">all (" in line)
+        assert 'class="active"' in all_line
+        food_line = next(line for line in page.splitlines() if ">food (" in line)
+        assert page.index(all_line) < page.index(food_line)
+        assert page.index("all (") < page.index("food (")  # "all" renders before any tag
+
         filtered = client.get("/", params={"tag": "food"}).text
         assert "Groceries" in filtered
         assert "Flight" not in filtered
         assert '<input type="hidden" name="tag" value="food">' in filtered
         assert 'class="active" href=' in filtered  # active tag chip
 
+        # Selecting a tag deselects "all"; its href clears the tag filter.
+        filtered_all_line = next(line for line in filtered.splitlines() if ">all (" in line)
+        assert 'class="active"' not in filtered_all_line
+        assert "tag=" not in filtered_all_line
+        # "all" counts unfiltered receipts (Groceries + Flight), not the tagged ones.
+        assert "all (2)" in filtered
+
         # Tag survives a state switch through the search form.
         switched = client.get("/", params={"tag": "food", "state": "active"}).text
         assert '<input type="hidden" name="tag" value="food">' in switched
+        switched_all_line = next(line for line in switched.splitlines() if ">all (" in line)
+        assert "tag=" not in switched_all_line
+        assert "state=active" in switched_all_line  # other filters preserved
 
         # Clicking the active chip clears the filter.
         page_with_tag = client.get("/", params={"tag": "food"}).text
