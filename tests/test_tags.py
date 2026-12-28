@@ -112,6 +112,11 @@ def test_ui_tag_bar_quick_create_and_filter(tmp_path: Path):
         assert '<input type="hidden" name="tag" value="food">' in filtered
         assert 'class="active" href=' in filtered  # active tag chip
 
+        # The bar offers a text field to create a new tag.
+        assert 'class="tag-create"' in page
+        assert 'placeholder="new tag"' in page
+        assert "/static/tag-create.js" in page
+
         # Selecting a tag deselects "all"; its href clears the tag filter.
         filtered_all_line = next(line for line in filtered.splitlines() if ">all (" in line)
         assert 'class="active"' not in filtered_all_line
@@ -133,6 +138,17 @@ def test_ui_tag_bar_quick_create_and_filter(tmp_path: Path):
         )
         active_href = active_line.split('href="', 1)[1].split('"', 1)[0]
         assert "tag=" not in active_href  # scoped to the href: data-tag aside, it clears the filter
+
+
+def test_ui_tag_bar_renders_without_tags(tmp_path: Path):
+    # A fresh workspace has no tags and no receipts, but the bar (and its
+    # create field) must still render so the first tag can be created.
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        page = client.get("/").text
+        assert "tag-bar" in page
+        assert 'class="tag-create"' in page
+        assert ">all (" not in page  # nothing to count yet
 
 
 def test_ui_editor_tags_field(tmp_path: Path):

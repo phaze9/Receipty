@@ -31,7 +31,9 @@ The browser editor exposes title, date, description, tags and amount separately
 shows a tag bar led by an `all` chip (selected by default, counting every
 receipt regardless of tags); clicking a tag filters the list and deselects
 `all`, clicking `all` clears the tag filter. Tag bar chips can also be
-dragged onto receipt cards or grid tiles to apply the tag in place.
+dragged onto receipt cards or grid tiles to apply the tag in place. A text
+field at the end of the bar creates a new tag chip (count 0); since tags
+only exist on receipts, it becomes a real tag once dragged onto one.
 Receipt search matches tags along with other fields and extracted text.
 REST accepts a repeatable `tag` query parameter (a receipt must carry all
 listed tags, case-insensitive), and `GET /api/v1/tags` returns every tag

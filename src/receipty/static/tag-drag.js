@@ -19,20 +19,27 @@
   const receiptTarget = (node) =>
     node && node.closest ? node.closest(".card[data-receipt], .grid-tile[data-receipt]") : null;
 
-  // Drag sources: the tag bar chips (the "all" chip has no data-tag).
-  document.querySelectorAll(".tag-bar a[data-tag]").forEach((chip) => {
-    chip.addEventListener("dragstart", (event) => {
-      activeDrag = true;
-      chip.classList.add("dragging");
-      event.dataTransfer.setData(TAG_TYPE, chip.dataset.tag);
-      event.dataTransfer.setData("text/plain", chip.dataset.tag);
-      event.dataTransfer.effectAllowed = "copy";
-    });
-    chip.addEventListener("dragend", () => {
-      activeDrag = false;
-      chip.classList.remove("dragging");
-      setHover(null);
-    });
+  // Drag sources: the tag bar chips (the "all" chip has no data-tag). The
+  // listeners are delegated so chips created later by tag-create.js are
+  // draggable without rebinding.
+  let dragChip = null;
+
+  document.addEventListener("dragstart", (event) => {
+    const chip = event.target.closest ? event.target.closest(".tag-bar a[data-tag]") : null;
+    if (!chip) return;
+    dragChip = chip;
+    activeDrag = true;
+    chip.classList.add("dragging");
+    event.dataTransfer.setData(TAG_TYPE, chip.dataset.tag);
+    event.dataTransfer.setData("text/plain", chip.dataset.tag);
+    event.dataTransfer.effectAllowed = "copy";
+  });
+
+  document.addEventListener("dragend", () => {
+    activeDrag = false;
+    if (dragChip) dragChip.classList.remove("dragging");
+    dragChip = null;
+    setHover(null);
   });
 
   document.addEventListener("dragover", (event) => {

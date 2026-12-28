@@ -74,6 +74,10 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 .tag-bar a { color: var(--theme-accent); font-weight: 600; font-size: .85rem; text-decoration: none; padding: .1rem .55rem; border: 1px solid #ddd8cc; border-radius: 1rem; background: white; }
 .tag-bar a:hover { border-color: var(--theme-accent); }
 .tag-bar a.active { background: var(--theme-accent); border-color: var(--theme-accent); color: white; }
+.tag-bar a.tag-new { border-style: dashed; } /* created in the bar, not on any receipt yet */
+.tag-create { display: inline-flex; }
+.tag-create input { font: inherit; font-size: .85rem; color: #68645d; width: 7rem; padding: .1rem .55rem; border: 1px dashed #ddd8cc; border-radius: 1rem; background: white; }
+.tag-create input:focus { outline: none; border-color: var(--theme-accent); }
 /* Tag drag & drop: chips are drag sources, cards and grid tiles drop targets */
 .tag-bar a[draggable="true"] { cursor: grab; }
 .tag-bar a.dragging { opacity: .5; }
@@ -111,4 +115,4 @@ button.danger:disabled { background: #b0a39e; border-color: #b0a39e; cursor: not
   background: linear-gradient(135deg, transparent 0 45%, rgba(255, 255, 255, .85) 45% 55%, transparent 55% 65%, rgba(255, 255, 255, .85) 65% 75%, transparent 75%); }
 .grid-tile.resizing { border-color: var(--theme-accent); }
 .grid-tile.resizing .grid-resize { background: linear-gradient(135deg, transparent 0 45%, var(--theme-accent) 45% 55%, transparent 55% 65%, var(--theme-accent) 65% 75%, transparent 75%); }
-@media (prefers-color-scheme: dark) { .grid-tile { background: #222622; border-color: #404840; } .grid-thumb { background: #2c322c; } .tag-bar a { background: #222622; border-color: #404840; } .tag-chip { border-color: #404840; } }
+@media (prefers-color-scheme: dark) { .grid-tile { background: #222622; border-color: #404840; } .grid-thumb { background: #2c322c; } .tag-bar a { background: #222622; border-color: #404840; } .tag-create input { background: #222622; border-color: #404840; } .tag-chip { border-color: #404840; } }
