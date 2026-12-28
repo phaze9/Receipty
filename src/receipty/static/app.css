@@ -74,6 +74,12 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 .tag-bar a { color: var(--theme-accent); font-weight: 600; font-size: .85rem; text-decoration: none; padding: .1rem .55rem; border: 1px solid #ddd8cc; border-radius: 1rem; background: white; }
 .tag-bar a:hover { border-color: var(--theme-accent); }
 .tag-bar a.active { background: var(--theme-accent); border-color: var(--theme-accent); color: white; }
+/* Tag drag & drop: chips are drag sources, cards and grid tiles drop targets */
+.tag-bar a[draggable="true"] { cursor: grab; }
+.tag-bar a.dragging { opacity: .5; }
+.tag-drop-hover { outline: 2px dashed var(--theme-accent); outline-offset: -2px; }
+.tag-drop-ok { outline: 2px solid var(--theme-accent); outline-offset: -2px; }
+.tag-drop-error { outline: 2px solid #c0392b; outline-offset: -2px; }
 .amount-bar { margin-bottom: 1rem; color: #68645d; font-size: .9rem; }
 .quick-create input[name="tags"] { flex: 0 1 8rem; min-width: 4rem; width: auto; box-sizing: border-box; }
 .card .card-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }

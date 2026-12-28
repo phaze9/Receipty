@@ -9,8 +9,8 @@ from sqlalchemy import select
 from .database import session_scope
 from .models import Attachment, Job
 from .schemas import (
-    AttachFile, AttachmentOut, MergeRequest, PhotoAlbumLink, PhotoAssetLink,
-    ReceiptCreate, ReceiptOut, ReceiptPatch, TagCountOut,
+    AddTagRequest, AttachFile, AttachmentOut, MergeRequest, PhotoAlbumLink,
+    PhotoAssetLink, ReceiptCreate, ReceiptOut, ReceiptPatch, TagCountOut,
 )
 from .service import NotFoundError
 from .receipt_log import format_fields, log_action
@@ -110,6 +110,21 @@ def router() -> APIRouter:
         result = apply_patch(ctx, receipt_id, body)
         log_action(ctx.workspace, "update receipt", f"{receipt_id}: {format_fields(result.fields)}", channel="API",
                   link=f"{str(request.base_url).rstrip('/')}/receipts/{receipt_id}")
+        return result
+
+    @api.post("/receipts/{receipt_id}/tags", response_model=ReceiptOut)
+    def add_receipt_tag(request: Request, receipt_id: str, body: AddTagRequest):
+        ctx = context(request)
+        try:
+            with session_scope(ctx.sessions) as session:
+                result, added = ctx.service.add_tag(session, receipt_id, body.tag)
+        except NotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if added:
+            log_action(ctx.workspace, "update receipt", f"{receipt_id}: {format_fields(result.fields)}", channel="API",
+                      link=f"{str(request.base_url).rstrip('/')}/receipts/{receipt_id}")
         return result
 
     @api.post("/receipts/{receipt_id}/archive", response_model=ReceiptOut)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block scripts %}<script src="/static/grid-view.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/grid-view.js"></script><script src="/static/tag-drag.js"></script>{% endblock %}
 {% block content %}
 <section class="toolbar">
   <form method="get" class="search">
@@ -37,7 +37,7 @@
   <span>Tags</span>
   <a class="{% if not tag %}active{% endif %}" href="{{ all_href }}">all ({{ all_count }})</a>
   {% for item in tag_items %}
-  <a class="{% if tag == item.tag %}active{% endif %}" href="{{ item.href }}">{{ item.tag }} ({{ item.count }})</a>
+  <a class="{% if tag == item.tag %}active{% endif %}" href="{{ item.href }}" draggable="true" data-tag="{{ item.tag }}">{{ item.tag }} ({{ item.count }})</a>
   {% endfor %}
 </section>
 {% endif %}
@@ -47,7 +47,7 @@
 <section class="cards">
   {% for receipt in receipts %}
   {% set amount_label = receipt.fields.get("amount")|amount(receipt.fields.get("currency")) %}
-  <a class="card" href="/receipts/{{ receipt.id }}">
+  <a class="card" href="/receipts/{{ receipt.id }}" data-receipt="{{ receipt.id }}" data-tags="{{ receipt.fields.get('tags')|tag_list|join(',') }}">
     <div class="card-head">
       <strong>{{ receipt.fields.get("title") or receipt.id }}</strong>
       <span>{{ receipt.fields.get("date") or "todo" }}{% if show_amount and amount_label %} · {{ amount_label }}{% endif %} · {{ receipt.state }} · {{ receipt.attachments|length }} attachment(s)</span>
@@ -72,7 +72,7 @@
         {% set ns.thumb = attachment %}
       {% endif %}
     {% endfor %}
-    <figure class="grid-tile" data-receipt="{{ receipt.id }}">
+    <figure class="grid-tile" data-receipt="{{ receipt.id }}" data-tags="{{ receipt.fields.get('tags')|tag_list|join(',') }}">
       <a class="grid-thumb-link" href="/receipts/{{ receipt.id }}">
         {% if ns.thumb %}
         <img class="grid-thumb" loading="lazy" alt="{{ receipt.fields.get("title") or receipt.id }}"

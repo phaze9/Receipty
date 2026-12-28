@@ -57,6 +57,8 @@ only when it cannot be determined from the request or existing connection.
 - Before `update_receipt`, fetch the current receipt and merge requested field
   changes locally: **the submitted fields object replaces all existing fields**.
   Omit `fields` when changing only state. Preserve unrelated user data.
+  To add a single tag without that dance, `POST /receipts/{id}/tags` with
+  `{"tag": "..."}` appends one normalized tag (idempotent).
 - For imports, copy source files into `receipt-files/` within the verified
   workspace, preserving originals and avoiding filename overwrites. Nested year
   folders are supported. The watcher creates one draft per new supported file;

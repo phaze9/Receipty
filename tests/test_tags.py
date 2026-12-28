@@ -131,7 +131,8 @@ def test_ui_tag_bar_quick_create_and_filter(tmp_path: Path):
         active_line = next(
             line for line in page_with_tag.splitlines() if 'class="active"' in line and ">food" in line
         )
-        assert "tag=" not in active_line
+        active_href = active_line.split('href="', 1)[1].split('"', 1)[0]
+        assert "tag=" not in active_href  # scoped to the href: data-tag aside, it clears the filter
 
 
 def test_ui_editor_tags_field(tmp_path: Path):
@@ -198,6 +199,64 @@ def test_legacy_tag_shapes_tolerated(tmp_path: Path):
         assert client.get(f"/receipts/{legacy_id}").status_code == 200
         assert client.get(f"/receipts/{junk_id}").status_code == 200
         assert client.get("/").status_code == 200  # card list renders tag chips safely
+
+
+def test_add_tag_endpoint(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        receipt = _create(client, {"title": "Latte", "date": "todo", "tags": ["food"], "vendor": "Lotus"})
+        rid = receipt["id"]
+
+        # Adds and normalizes the tag, preserves unrelated fields.
+        result = client.post(f"/api/v1/receipts/{rid}/tags", json={"tag": " TRAVEL "})
+        assert result.status_code == 200
+        fields = result.json()["fields"]
+        assert fields["tags"] == ["food", "travel"]
+        assert fields["vendor"] == "Lotus"
+
+        # Idempotent: re-adding an existing tag changes nothing.
+        again = client.post(f"/api/v1/receipts/{rid}/tags", json={"tag": "FOOD"})
+        assert again.status_code == 200
+        assert again.json()["fields"]["tags"] == ["food", "travel"]
+
+        # A receipt without tags grows the field.
+        plain = _create(client, {"title": "Plain", "date": "todo"})
+        added = client.post(f"/api/v1/receipts/{plain['id']}/tags", json={"tag": "new"})
+        assert added.status_code == 200
+        assert added.json()["fields"]["tags"] == ["new"]
+
+        # Blank tags are rejected; unknown receipts 404; non-string tags fail validation.
+        assert client.post(f"/api/v1/receipts/{rid}/tags", json={"tag": "  "}).status_code == 400
+        assert client.post("/api/v1/receipts/missing/tags", json={"tag": "x"}).status_code == 404
+        assert client.post(f"/api/v1/receipts/{rid}/tags", json={"tag": 5}).status_code == 422
+
+        # Deleted receipts stay read-only.
+        deleted = _create(client, {"title": "Gone", "date": "todo"})
+        assert client.patch(f"/api/v1/receipts/{deleted['id']}", json={"state": "deleted"}).status_code == 200
+        assert client.post(f"/api/v1/receipts/{deleted['id']}/tags", json={"tag": "x"}).status_code == 400
+
+        # The new tag shows up in the counts.
+        counts = {item["tag"]: item["count"] for item in client.get("/api/v1/tags").json()}
+        assert counts["travel"] == 1 and counts["new"] == 1
+
+
+def test_ui_tag_drag_sources_and_targets(tmp_path: Path):
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        tagged = _create(client, {"title": "Groceries", "date": "todo", "tags": ["food"]})
+        untagged = _create(client, {"title": "Flight", "date": "todo"})
+
+        page = client.get("/").text
+        # Tag bar chips are drag sources carrying their tag; "all" is not draggable.
+        assert 'draggable="true" data-tag="food"' in page
+        all_line = next(line for line in page.splitlines() if ">all (" in line)
+        assert "draggable" not in all_line
+        # Cards and grid tiles are drop targets with receipt id and current tags.
+        assert f'data-receipt="{tagged["id"]}" data-tags="food"' in page
+        assert f'data-receipt="{untagged["id"]}" data-tags=""' in page
+        # The drag script is loaded and served.
+        assert "/static/tag-drag.js" in page
+        assert client.get("/static/tag-drag.js").status_code == 200
 
 
 def test_merge_unions_tags(tmp_path: Path):

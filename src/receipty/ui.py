@@ -17,6 +17,7 @@ from .schemas import ReceiptCreate, ReceiptPatch
 
 templates = Jinja2Templates(directory=str(__import__("pathlib").Path(__file__).parent / "templates"))
 templates.env.filters["amount"] = format_amount
+templates.env.filters["tag_list"] = coerce_tag_list
 
 
 def router() -> APIRouter:

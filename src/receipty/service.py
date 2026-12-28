@@ -116,6 +116,22 @@ class ReceiptService:
         session.flush()
         return receipt
 
+    def add_tag(self, session: Session, receipt_id: str, tag: str) -> tuple[Receipt, bool]:
+        """Add one tag to a receipt, preserving all other fields.
+
+        Returns (receipt, added); added is False when the receipt already
+        carried the tag (case-insensitive), in which case nothing is written.
+        """
+        receipt = self.get(session, receipt_id)
+        current = coerce_tag_list(receipt.fields.get("tags"))
+        normalized = normalize_tag_list(tag)
+        if not normalized:
+            raise ValueError("tag must be a non-empty string")
+        if normalized[0] in current:
+            return receipt, False
+        fields = {**dict(receipt.fields), "tags": current + normalized}
+        return self.patch(session, receipt_id, ReceiptPatch(fields=fields)), True
+
     def purge(self, session: Session, receipt_id: str) -> None:
         receipt = self.get(session, receipt_id)
         if receipt.state != "deleted":

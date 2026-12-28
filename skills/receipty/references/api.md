@@ -13,6 +13,7 @@ interpreting a response as a result. The server accepts loopback connections.
 | Get receipt | `GET /receipts/{id}` | Includes fields and attachment extraction results |
 | Create | `POST /receipts` | `{"fields": {...}, "state": "draft"}` |
 | Update | `PATCH /receipts/{id}` | Optional `fields` (full replacement), `state` (`draft`, `active`, `archived`, `deleted`) |
+| Add tag | `POST /receipts/{id}/tags` | `{"tag": "..."}` — appends one normalized tag (idempotent, case-insensitive); other fields preserved |
 | Archive/restore | `POST /receipts/{id}/archive` or `/restore` | No body; restore sets draft |
 | Purge | `POST /receipts/{id}/purge` | No body; only deleted receipts past the 30-day retention window; deletes DB records, leaves files on disk |
 | Merge | `POST /receipts/merge` | `{"source_ids": ["..."], "target_id": "..."}` |

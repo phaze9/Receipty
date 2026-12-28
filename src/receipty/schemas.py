@@ -62,6 +62,10 @@ class MergeRequest(BaseModel):
     target_id: str | None = None
 
 
+class AddTagRequest(BaseModel):
+    tag: str
+
+
 class PhotoAssetLink(BaseModel):
     asset_id: str
     mode: Literal["managed_copy", "reference"] = "managed_copy"

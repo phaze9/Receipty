@@ -30,11 +30,13 @@ The browser editor exposes title, date, description, tags and amount separately
 (description as a multi-line field, tags comma-separated). The list view
 shows a tag bar led by an `all` chip (selected by default, counting every
 receipt regardless of tags); clicking a tag filters the list and deselects
-`all`, clicking `all` clears the tag filter.
+`all`, clicking `all` clears the tag filter. Tag bar chips can also be
+dragged onto receipt cards or grid tiles to apply the tag in place.
 Receipt search matches tags along with other fields and extracted text.
 REST accepts a repeatable `tag` query parameter (a receipt must carry all
 listed tags, case-insensitive), and `GET /api/v1/tags` returns every tag
-with its receipt count. The MCP `search_receipts` tool accepts a `tags`
+with its receipt count. `POST /api/v1/receipts/{id}/tags` adds a single tag
+(idempotent) without touching the other fields. The MCP `search_receipts` tool accepts a `tags`
 list and `list_tags` returns the counts. Through REST or MCP,
 submitting `fields` replaces the entire fields object, so fetch the receipt
 first and preserve unrelated fields.
