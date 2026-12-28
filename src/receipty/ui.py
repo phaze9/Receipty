@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .service import DELETE_RETENTION_DAYS, coerce_tag_list
+from .amounts import amount_summary, format_amount, normalize_amount, parse_amount
 from .database import session_scope
 from .receipt_log import format_fields, log_action
 from .photos import PhotosUnavailable
@@ -15,6 +16,7 @@ from .schemas import ReceiptCreate, ReceiptPatch
 
 
 templates = Jinja2Templates(directory=str(__import__("pathlib").Path(__file__).parent / "templates"))
+templates.env.filters["amount"] = format_amount
 
 
 def router() -> APIRouter:
@@ -54,6 +56,7 @@ def router() -> APIRouter:
                 {"tag": item["tag"], "count": item["count"], "href": tag_href(item["tag"])}
                 for item in counts
             ]
+            amount_total = amount_summary(receipts) if ctx.workspace.show_amount else None
             return templates.TemplateResponse(
                 request,
                 "index.html",
@@ -61,6 +64,8 @@ def router() -> APIRouter:
                     "receipts": receipts, "query": query or "", "state": state,
                     "sort": sort, "direction": direction, "tag": tag,
                     "tag_items": tag_items,
+                    "show_amount": ctx.workspace.show_amount,
+                    "amount_total": amount_total,
                     "workspace_name": ctx.workspace.name,
                     "theme": ctx.workspace.theme,
                     "href_date": href("date", "asc" if sort == "date" and direction == "desc" else "desc"),
@@ -98,8 +103,18 @@ def router() -> APIRouter:
         ctx = request.app.state.context
         with session_scope(ctx.sessions) as session:
             receipt = ctx.service.get(session, receipt_id)
-            extras = {k: v for k, v in receipt.fields.items() if k not in ("title", "date", "description", "tags")}
+            extras = {k: v for k, v in receipt.fields.items() if k not in ("title", "date", "description", "tags", "amount")}
             tags_label = ", ".join(coerce_tag_list(receipt.fields.get("tags")))
+            raw_amount = receipt.fields.get("amount")
+            parsed_amount = parse_amount(raw_amount)
+            if parsed_amount is not None:
+                amount_value = str(parsed_amount)
+                amount_label = format_amount(parsed_amount, receipt.fields.get("currency"))
+            elif raw_amount is None:
+                amount_value = amount_label = ""
+            else:
+                # Legacy junk stays visible verbatim so it can be corrected or cleared.
+                amount_value = amount_label = str(raw_amount)
             return templates.TemplateResponse(
                 request,
                 "detail.html",
@@ -109,6 +124,8 @@ def router() -> APIRouter:
                     "date": receipt.fields.get("date", ""),
                     "description": receipt.fields.get("description", ""),
                     "tags_label": tags_label,
+                    "amount_value": amount_value,
+                    "amount_label": amount_label,
                     "fields_json": json.dumps(extras, indent=2),
                     "purgeable": ctx.service.purgeable(receipt),
                     "retention_days": DELETE_RETENTION_DAYS,
@@ -125,6 +142,7 @@ def router() -> APIRouter:
         date: str = Form(""),
         description: str = Form(""),
         tags: str = Form(""),
+        amount: str = Form(""),
         fields_json: str = Form(...),
         state: str = Form(...),
     ):
@@ -132,17 +150,21 @@ def router() -> APIRouter:
             extras = json.loads(fields_json)
             if not isinstance(extras, dict):
                 raise ValueError("Fields must be a JSON object")
+            amount_value = normalize_amount(amount) if amount.strip() else None
         except (json.JSONDecodeError, ValueError) as exc:
             raise HTTPException(400, str(exc)) from exc
         extras.pop("title", None)
         extras.pop("date", None)
         extras.pop("description", None)
         extras.pop("tags", None)
+        extras.pop("amount", None)
         fields = {**extras, "title": title, "date": date}
         if description:
             fields["description"] = description
         if tags:
             fields["tags"] = tags.split(",")
+        if amount_value is not None:
+            fields["amount"] = amount_value
         ctx = request.app.state.context
         try:
             with session_scope(ctx.sessions) as session:

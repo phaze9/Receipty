@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import String, case, cast, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
+from .amounts import normalize_amount
 from .extraction import file_identity
 from .models import Attachment, Job, Receipt
 from .schemas import ReceiptCreate, ReceiptPatch
@@ -63,13 +64,15 @@ def coerce_tag_list(*values: object) -> list[str]:
     return tags
 
 
-def with_normalized_tags(fields: dict) -> dict:
-    """Return a copy of fields with tags validated, normalized, and pruned."""
+def with_normalized_fields(fields: dict) -> dict:
+    """Return a copy of fields with tags and amount validated and normalized."""
     fields = dict(fields)
     if "tags" in fields:
         tags = normalize_tag_list(fields.pop("tags"))
         if tags:
             fields["tags"] = tags
+    if "amount" in fields:
+        fields["amount"] = normalize_amount(fields.pop("amount"))
     return fields
 
 
@@ -91,7 +94,7 @@ class ReceiptService:
     def create(self, session: Session, body: ReceiptCreate, *, origin: str = "manual") -> Receipt:
         require_title(body.fields)
         require_date(body.fields)
-        receipt = Receipt(state=body.state, origin=origin, fields=with_normalized_tags(body.fields))
+        receipt = Receipt(state=body.state, origin=origin, fields=with_normalized_fields(body.fields))
         session.add(receipt)
         session.flush()
         return receipt
@@ -103,7 +106,7 @@ class ReceiptService:
         if body.fields is not None:
             require_title(body.fields)
             require_date(body.fields)
-            receipt.fields = with_normalized_tags(body.fields)
+            receipt.fields = with_normalized_fields(body.fields)
         if body.state is not None:
             if body.state == "deleted" and receipt.state != "deleted":
                 receipt.deleted_at = datetime.now(timezone.utc)

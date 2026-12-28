@@ -26,7 +26,7 @@ deduplicated) and empty tags are dropped:
 {"title": "Example receipt", "date": "2026-11-27", "tags": ["food", "travel"]}
 ```
 
-The browser editor exposes title, date, description and tags separately
+The browser editor exposes title, date, description, tags and amount separately
 (description as a multi-line field, tags comma-separated). The list view
 shows a tag bar with receipt counts; clicking a tag filters the list.
 Receipt search matches tags along with other fields and extracted text.
@@ -36,6 +36,16 @@ with its receipt count. The MCP `search_receipts` tool accepts a `tags`
 list and `list_tags` returns the counts. Through REST or MCP,
 submitting `fields` replaces the entire fields object, so fetch the receipt
 first and preserve unrelated fields.
+
+An optional `amount` is first-class too: it records the receipt total and is
+normalized to a number on write — numeric strings like `"1,000.50"` are
+accepted, whole numbers are stored as integers, and anything else is rejected
+with a 400. A `currency` field next to it is used for display only (e.g.
+`500 THB`). The overview shows the amount on each receipt card plus a
+`Total:` line summing the amounts of the receipts currently listed, grouped by
+currency and excluding receipts without a usable amount; set
+`"show_amount": false` in `.receipty/workspace.json` to hide the amounts and
+the total line. The setting is read per request, like the theme.
 
 Receipts move through states `draft`, `active`, `archived` and `deleted`.
 Setting state to `deleted` (detail view combo box, `PATCH /api/v1/receipts/{id}`

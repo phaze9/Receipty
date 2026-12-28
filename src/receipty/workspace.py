@@ -6,6 +6,7 @@ import fcntl
 from dataclasses import dataclass
 from pathlib import Path
 
+from .amounts import DEFAULT_SHOW_AMOUNT, resolve_show_amount
 from .extraction import DEFAULT_OCR_LANGUAGES, resolve_ocr_languages
 from .theme import DEFAULT_THEME, resolve
 
@@ -48,6 +49,17 @@ class Workspace:
             return DEFAULT_OCR_LANGUAGES
         return resolve_ocr_languages(config.get("ocr_languages"))
 
+    @property
+    def show_amount(self) -> bool:
+        """Whether the overview displays receipt amounts and their total; missing, unreadable, or invalid values fall back to the default."""
+        try:
+            config = json.loads(self.config.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return DEFAULT_SHOW_AMOUNT
+        if not isinstance(config, dict):
+            return DEFAULT_SHOW_AMOUNT
+        return resolve_show_amount(config.get("show_amount"))
+
     @classmethod
     def open(cls, root: str | Path, *, create: bool = True) -> "Workspace":
         root_path = Path(root).expanduser().resolve()
@@ -85,6 +97,7 @@ class Workspace:
                         "receipt_files": "receipt-files",
                         "theme": DEFAULT_THEME,
                         "ocr_languages": DEFAULT_OCR_LANGUAGES,
+                        "show_amount": DEFAULT_SHOW_AMOUNT,
                     },
                     indent=2,
                 ) + "\n",

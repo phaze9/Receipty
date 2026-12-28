@@ -12,6 +12,7 @@
   <dt>Date</dt><dd>{{ date }}</dd>
   {% if description %}<dt>Description</dt><dd>{{ description }}</dd>{% endif %}
   {% if tags_label %}<dt>Tags</dt><dd>{{ tags_label }}</dd>{% endif %}
+  {% if amount_label %}<dt>Amount</dt><dd>{{ amount_label }}</dd>{% endif %}
   <dt>State</dt><dd>{{ receipt.state }}</dd>
   <dt>Additional fields</dt><dd><pre>{{ fields_json }}</pre></dd>
 </dl>
@@ -36,6 +37,9 @@
   </label>
   <label>Tags (comma-separated)
     <input name="tags" value="{{ tags_label }}" placeholder="food, travel">
+  </label>
+  <label>Amount
+    <input name="amount" value="{{ amount_value }}" inputmode="decimal" placeholder="number, e.g. 500">
   </label>
   <label>State
     <select name="state">
