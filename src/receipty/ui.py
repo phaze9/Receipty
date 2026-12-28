@@ -24,7 +24,7 @@ def router() -> APIRouter:
     def index(
         request: Request,
         query: str | None = None,
-        state: str = "draft",
+        state: str = "",
         sort: str | None = None,
         direction: str | None = None,
         tag: str | None = None,
