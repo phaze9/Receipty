@@ -140,6 +140,42 @@ def test_ui_tag_bar_quick_create_and_filter(tmp_path: Path):
         assert "tag=" not in active_href  # scoped to the href: data-tag aside, it clears the filter
 
 
+def test_ui_card_tags_render_right_aligned_beside_text_or_attachment(tmp_path: Path):
+    # Tag chips render right-aligned on a .card-line row: on the description
+    # line when there is one, else beside the first attachment, else alone.
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        _create(
+            client,
+            {"title": "Described", "date": "todo", "description": "Hotel stay", "tags": ["stay"]},
+        )
+        attached = _create(client, {"title": "Attached", "date": "todo", "tags": ["scan"]})
+        files = tmp_path / "workspace" / "receipt-files"
+        files.mkdir(parents=True, exist_ok=True)
+        (files / "scan.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+        attachment = client.post(
+            f"/api/v1/receipts/{attached['id']}/attachments", json={"path": "receipt-files/scan.png"}
+        ).json()
+        _create(client, {"title": "Bare", "date": "todo", "tags": ["bare"]})
+        _create(client, {"title": "No Tags", "date": "todo", "description": "Plain text"})
+
+        page = client.get("/", params={"state": ""}).text
+        assert (
+            '<div class="card-line"><small class="card-desc">Hotel stay</small>'
+            '<small class="card-tags"><span class="tag-chip">stay</span></small></div>' in page
+        )
+        assert (
+            f'<div class="card-line"><small>{attachment["name"]} — {attachment["status"]}</small>'
+            '<small class="card-tags"><span class="tag-chip">scan</span></small></div>' in page
+        )
+        assert (
+            '<div class="card-line"><small class="card-tags"><span class="tag-chip">bare</span></small></div>'
+            in page
+        )
+        # A description without tags renders as a plain line, no chip row.
+        assert '<div class="card-line"><small class="card-desc">Plain text</small></div>' in page
+
+
 def test_ui_tag_bar_renders_without_tags(tmp_path: Path):
     # A fresh workspace has no tags and no receipts, but the bar (and its
     # create field) must still render so the first tag can be created.

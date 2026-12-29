@@ -88,9 +88,13 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 .tag-drop-error { outline: 2px solid #c0392b; outline-offset: -2px; }
 .amount-bar { margin-bottom: 1rem; color: #68645d; font-size: .9rem; }
 .quick-create input[name="tags"] { flex: 0 1 8rem; min-width: 4rem; width: auto; box-sizing: border-box; }
-.card .card-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+/* Right-aligned tag chips: .card-line rows hold the description or first
+   attachment together with the chips; margin-left:auto pushes the chips to
+   the right edge, and they wrap below when the text leaves no room. */
+.card .card-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; margin-top: .35rem; }
+.card .card-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-left: auto; }
 .tag-chip { border: 1px solid #ddd8cc; border-radius: 1rem; padding: 0 .45rem; font-size: .78rem; }
-.card .card-desc { display: block; margin-top: .35rem; white-space: pre-wrap; }
+.card .card-desc { display: block; white-space: pre-wrap; }
 
 .deleted-banner { border: 1px solid #c0392b; background: #fdf0ee; color: #7a271c; padding: .75rem .9rem; border-radius: .35rem; margin: .5rem 0; }
 .deleted-banner strong { text-transform: uppercase; letter-spacing: .05em; }

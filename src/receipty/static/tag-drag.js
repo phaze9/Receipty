@@ -65,16 +65,29 @@
     setTimeout(() => target.classList.remove(className), 700);
   };
 
-  // Insert a chip into a card, keeping the server order (head, description,
-  // tags, attachment lines) when the card did not render a tag row yet.
+  // Insert a chip into a card where the server would have placed it: on the
+  // existing .card-line (description row), else wrapped around the first
+  // attachment line, else a right-aligned row of its own.
   const chipHolder = (card) => {
     let holder = card.querySelector(".card-tags");
     if (holder) return holder;
     holder = document.createElement("small");
     holder.className = "card-tags";
-    const anchor = card.querySelector(".card-desc") || card.querySelector(".card-head");
-    if (anchor && anchor.nextSibling) anchor.parentNode.insertBefore(holder, anchor.nextSibling);
-    else card.appendChild(holder);
+    const line = card.querySelector(".card-line");
+    if (line) {
+      line.appendChild(holder);
+      return holder;
+    }
+    const row = document.createElement("div");
+    row.className = "card-line";
+    const firstAttachment = card.querySelector(".card > small");
+    if (firstAttachment) {
+      firstAttachment.replaceWith(row);
+      row.append(firstAttachment, holder);
+    } else {
+      row.appendChild(holder);
+      card.appendChild(row);
+    }
     return holder;
   };
 
