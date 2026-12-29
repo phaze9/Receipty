@@ -22,9 +22,10 @@ button { background: var(--theme-accent); color: white; border-color: var(--them
 .card:hover { border-color: var(--theme-accent); }
 .card span, .card small { color: #68645d; }
 .card .card-head { display: flex; flex-direction: column; gap: .1rem; }
+.card .card-head span { font-size: .85rem; }
 @media (min-width: 760px) {
   .card .card-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 1.5rem; }
-  .card .card-head span { text-align: right; flex: 0 1 auto; font-size: .85rem; }
+  .card .card-head span { text-align: right; flex: 0 1 auto; }
   .card .card-head strong { flex: 1 1 auto; }
 }
 .editor { display: grid; }
