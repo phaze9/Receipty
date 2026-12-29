@@ -24,7 +24,7 @@ button { background: var(--theme-accent); color: white; border-color: var(--them
 .card .card-head { display: flex; flex-direction: column; gap: .1rem; }
 @media (min-width: 760px) {
   .card .card-head { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 1.5rem; }
-  .card .card-head span { text-align: right; flex: 0 1 auto; }
+  .card .card-head span { text-align: right; flex: 0 1 auto; font-size: .85rem; }
   .card .card-head strong { flex: 1 1 auto; }
 }
 .editor { display: grid; }
