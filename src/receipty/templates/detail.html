@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Receipt · Receipty{% endblock %}
+{% block scripts %}<script src="/static/tag-editor.js"></script>{% endblock %}
 {% block content %}
 <a href="/">← Inbox</a>
 <h1>{{ title or "Receipt" }}</h1>
@@ -35,9 +36,16 @@
   <label>Description
     <textarea name="description" rows="4">{{ description }}</textarea>
   </label>
-  <label>Tags (comma-separated)
-    <input name="tags" value="{{ tags_label }}" placeholder="food, travel">
-  </label>
+  <div class="tag-block">
+    <span class="field-label">Tags</span>
+    <div class="tag-bar tag-editor-bar">
+      {% for item in tag_items %}
+      <button type="button" class="tag-toggle{% if item.tag in current_tags %} active{% endif %}" data-tag="{{ item.tag }}">{{ item.tag }} ({{ item.count }})</button>
+      {% endfor %}
+      <input class="tag-editor-new" placeholder="new tag" aria-label="Add new tag" maxlength="64" autocomplete="off">
+    </div>
+    <input type="hidden" name="tags" value="{{ tags_label }}">
+  </div>
   <label>Amount
     <input name="amount" value="{{ amount_value }}" inputmode="decimal" placeholder="number, e.g. 500">
   </label>

@@ -194,6 +194,37 @@ def test_ui_editor_tags_field(tmp_path: Path):
         assert "tags" not in after["fields"]
 
 
+def test_ui_editor_tag_bar(tmp_path: Path):
+    """The detail editor replaces the comma-separated field with the tag bar."""
+    app = create_app(tmp_path / "workspace", start_background=False)
+    with TestClient(app) as client:
+        receipt = _create(client, {"title": "Latte", "date": "todo", "tags": ["food"]})
+        _create(client, {"title": "Flight", "date": "todo", "tags": ["travel"]})
+        page = client.get(f"/receipts/{receipt['id']}").text
+        assert "Tags (comma-separated)" not in page
+        assert "tag-editor-bar" in page
+        # Every workspace tag is a chip with its count; the tags the receipt
+        # carries render selected.
+        food_line = next(line for line in page.splitlines() if 'data-tag="food"' in line)
+        travel_line = next(line for line in page.splitlines() if 'data-tag="travel"' in line)
+        assert 'class="tag-toggle active"' in food_line
+        assert 'class="tag-toggle"' in travel_line
+        assert "food (1)" in page and "travel (1)" in page
+        # The selection lives in a hidden input under the name the server
+        # already parses; the editor script is served.
+        assert '<input type="hidden" name="tags" value="food">' in page
+        assert "/static/tag-editor.js" in page
+        assert client.get("/static/tag-editor.js").status_code == 200
+        # The field at the bar's end adds tags that exist nowhere yet.
+        assert 'class="tag-editor-new"' in page
+
+        # A receipt without tags: nothing selected, empty selection.
+        plain = _create(client, {"title": "Plain", "date": "todo"})
+        plain_page = client.get(f"/receipts/{plain['id']}").text
+        assert '<input type="hidden" name="tags" value="">' in plain_page
+        assert 'class="tag-toggle active"' not in plain_page
+
+
 def test_legacy_tag_shapes_tolerated(tmp_path: Path):
     """Read paths must not break on legacy junk tags written before normalization."""
     app = create_app(tmp_path / "workspace", start_background=False)

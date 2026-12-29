@@ -113,7 +113,14 @@ def router() -> APIRouter:
         with session_scope(ctx.sessions) as session:
             receipt = ctx.service.get(session, receipt_id)
             extras = {k: v for k, v in receipt.fields.items() if k not in ("title", "date", "description", "tags", "amount")}
-            tags_label = ", ".join(coerce_tag_list(receipt.fields.get("tags")))
+            current_tags = coerce_tag_list(receipt.fields.get("tags"))
+            tags_label = ", ".join(current_tags)
+            # The detail tag editor reuses the overview tag bar: every
+            # workspace tag with its count, plus tags this receipt carries
+            # that the counts miss (legacy shapes), so no tag is lost on save.
+            tag_items = ctx.service.tag_counts(session)
+            listed = {item["tag"] for item in tag_items}
+            tag_items += [{"tag": tag, "count": 0} for tag in current_tags if tag not in listed]
             raw_amount = receipt.fields.get("amount")
             parsed_amount = parse_amount(raw_amount)
             if parsed_amount is not None:
@@ -133,6 +140,8 @@ def router() -> APIRouter:
                     "date": receipt.fields.get("date", ""),
                     "description": receipt.fields.get("description", ""),
                     "tags_label": tags_label,
+                    "tag_items": tag_items,
+                    "current_tags": current_tags,
                     "amount_value": amount_value,
                     "amount_label": amount_label,
                     "fields_json": json.dumps(extras, indent=2),

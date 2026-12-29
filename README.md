@@ -27,7 +27,9 @@ deduplicated) and empty tags are dropped:
 ```
 
 The browser editor exposes title, date, description, tags and amount separately
-(description as a multi-line field, tags comma-separated). The list view
+(description as a multi-line field; tags are edited with a tag bar like the
+list view's — chips toggle the receipt's tags, the field at the end creates
+new ones). The list view
 shows a tag bar led by an `all` chip (selected by default, counting every
 receipt regardless of tags); clicking a tag filters the list and deselects
 `all`, clicking `all` clears the tag filter. Tag bar chips can also be
