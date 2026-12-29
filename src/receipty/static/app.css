@@ -103,7 +103,6 @@ button.danger:disabled { background: #b0a39e; border-color: #b0a39e; cursor: not
 
 /* Receipts grid view (below the card list) */
 .grid-view { margin-top: 2rem; }
-.grid-view h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; align-items: start; }
 .grid-tile { position: relative; margin: 0; border: 1px solid #ddd8cc; border-radius: .5rem; overflow: hidden; background: white; min-width: 7rem; }
 .grid-tile:hover { border-color: var(--theme-accent); }
