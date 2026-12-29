@@ -45,7 +45,7 @@ def test_ui_sort_by_date_and_title(tmp_path: Path):
             assert response.status_code == 303
 
         def card_titles(page_text):
-            # Only the card list; the grid view below repeats titles in overlays.
+            # Only the card list; the grid view repeats titles in overlays.
             cards = page_text.split('<section class="grid-view">')[0]
             return [line.split("</strong>")[0].split("<strong>")[1] for line in cards.splitlines() if "<strong>" in line]
 
@@ -154,7 +154,7 @@ def test_ui_grid_view_pdf_attachment_gets_thumbnail(tmp_path: Path):
         assert f"/api/v1/attachments/{attachment_id}/thumbnail" in page_html.text
 
 
-def test_ui_grid_view_renders_tiles_below_list(tmp_path: Path):
+def test_ui_grid_view_renders_tiles_alongside_list(tmp_path: Path):
     workspace = tmp_path / "workspace"
     app = create_app(workspace, start_background=False)
     with TestClient(app) as client:
@@ -187,7 +187,8 @@ def test_ui_grid_view_renders_tiles_below_list(tmp_path: Path):
 
         page = client.get("/", params={"state": ""})
         assert page.status_code == 200
-        # The grid section sits below the card list.
+        # The grid section follows the card list in the DOM; CSS places it
+        # beside the list on wide viewports and below it on narrow ones.
         assert page.text.index('<section class="cards">') < page.text.index('<section class="grid-view">')
         assert 'class="grid-tile" data-receipt="' + image_id in page.text
         assert f"/api/v1/attachments/{attachment_id}/content" in page.text

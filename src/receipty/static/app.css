@@ -101,7 +101,11 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 button.danger { background: #c0392b; border-color: #c0392b; }
 button.danger:disabled { background: #b0a39e; border-color: #b0a39e; cursor: not-allowed; opacity: .6; }
 
-/* Receipts grid view (below the card list) */
+/* Receipts grid view: beside the card list on wide viewports, below on narrow ones */
+@media (min-width: 1200px) {
+  .results { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
+  .results .grid-view { margin-top: 0; }
+}
 .grid-view { margin-top: 2rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; align-items: start; }
 .grid-tile { position: relative; margin: 0; border: 1px solid #ddd8cc; border-radius: .5rem; overflow: hidden; background: white; min-width: 7rem; }

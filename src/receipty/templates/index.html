@@ -49,6 +49,7 @@
 {% if amount_total %}
 <section class="amount-bar">Total: <strong>{{ amount_total }}</strong></section>
 {% endif %}
+<div class="results">
 <section class="cards">
   {% for receipt in receipts %}
   {% set amount_label = receipt.fields.get("amount")|amount(receipt.fields.get("currency")) %}
@@ -95,5 +96,6 @@
     {% endfor %}
   </div>
 </section>
+</div>
 {% endblock %}
 
