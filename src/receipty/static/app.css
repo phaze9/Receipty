@@ -111,7 +111,7 @@ button.danger:disabled { background: #b0a39e; border-color: #b0a39e; cursor: not
   .results .grid-view { margin-top: 0; }
 }
 .grid-view { margin-top: 2rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; align-items: start; position: relative; }
 .grid-tile { position: relative; margin: 0; border: 1px solid #ddd8cc; border-radius: .5rem; overflow: hidden; background: white; min-width: 7rem; }
 .grid-tile:hover { border-color: var(--theme-accent); }
 .grid-thumb-link { display: block; color: inherit; text-decoration: none; }
@@ -124,4 +124,8 @@ button.danger:disabled { background: #b0a39e; border-color: #b0a39e; cursor: not
   background: linear-gradient(135deg, transparent 0 45%, rgba(255, 255, 255, .85) 45% 55%, transparent 55% 65%, rgba(255, 255, 255, .85) 65% 75%, transparent 75%); }
 .grid-tile.resizing { border-color: var(--theme-accent); }
 .grid-tile.resizing .grid-resize { background: linear-gradient(135deg, transparent 0 45%, var(--theme-accent) 45% 55%, transparent 55% 65%, var(--theme-accent) 65% 75%, transparent 75%); }
+/* Freely arranged tiles: pinned tiles leave the grid flow at their saved spot */
+.grid-tile.pinned { z-index: 1; }
+.grid-tile.dragging { z-index: 10; opacity: .92; box-shadow: 0 .3rem 1rem rgba(0, 0, 0, .25); }
+.grid-tile.dragging, .grid-tile.dragging a { cursor: grabbing; }
 @media (prefers-color-scheme: dark) { .grid-tile { background: #222622; border-color: #404840; } .grid-thumb { background: #2c322c; } .tag-bar a, .tag-bar button { background: #222622; border-color: #404840; } .tag-create input, .tag-editor-new { background: #222622; border-color: #404840; } .tag-chip { border-color: #404840; } }
