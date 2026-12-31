@@ -40,6 +40,22 @@ def test_workspace_ocr_languages_tolerates_broken_config(tmp_path: Path):
     assert workspace.ocr_languages == DEFAULT_OCR_LANGUAGES
 
 
+def test_workspace_static_cache_defaults_and_config(tmp_path: Path):
+    workspace = Workspace.open(tmp_path / "workspace")
+    assert workspace.static_cache is False
+    config = workspace.config  # written with the default on initialize
+    data = json.loads(config.read_text(encoding="utf-8"))
+    assert data["static_cache"] is False
+
+    data["static_cache"] = True
+    config.write_text(json.dumps(data), encoding="utf-8")
+    assert workspace.static_cache is True
+
+    data["static_cache"] = "yes"  # invalid values fall back to the default
+    config.write_text(json.dumps(data), encoding="utf-8")
+    assert workspace.static_cache is False
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [

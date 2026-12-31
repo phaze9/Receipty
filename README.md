@@ -116,6 +116,12 @@ The browser UI theme is configured per workspace with the `theme` key in
 default; the server picks up theme changes on the next page load without a
 restart.
 
+Static assets (`/static/…`) are served with `Cache-Control: no-cache` by
+default so edits show up on reload. Set `"static_cache": true` in
+`.receipty/workspace.json` to re-enable normal browser caching for a
+workspace; like the theme, the setting is read per request and needs no
+restart.
+
 ## Action logging
 
 Actions performed in the Receipty server — browser UI, REST API, or MCP tools —

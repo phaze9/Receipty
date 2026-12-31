@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -201,3 +202,25 @@ def test_ui_grid_view_renders_tiles_alongside_list(tmp_path: Path):
         assert "/static/grid-view.js" in page.text
         js = client.get("/static/grid-view.js")
         assert js.status_code == 200
+
+
+def test_ui_static_cache_header_follows_workspace_setting(tmp_path: Path):
+    workspace = tmp_path / "workspace"
+    app = create_app(workspace, start_background=False)
+    with TestClient(app) as client:
+        # Default: static assets are marked no-cache so edits show up on reload.
+        response = client.get("/static/grid-view.js")
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-cache"
+        # Non-static responses are untouched.
+        assert "cache-control" not in client.get("/").headers
+
+        # "static_cache": true re-enables caching; the setting is read per
+        # request, so the toggle takes effect without a server restart.
+        config = workspace / ".receipty" / "workspace.json"
+        data = json.loads(config.read_text(encoding="utf-8"))
+        data["static_cache"] = True
+        config.write_text(json.dumps(data), encoding="utf-8")
+        response = client.get("/static/grid-view.js")
+        assert response.status_code == 200
+        assert "cache-control" not in response.headers

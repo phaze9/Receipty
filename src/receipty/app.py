@@ -79,6 +79,18 @@ def create_app(workspace_path: str | Path, *, start_background: bool = True) -> 
 
     app = FastAPI(title="Receipty", version="0.1.0", lifespan=lifespan)
     app.state.context = context
+
+    @app.middleware("http")
+    async def static_cache_control(request, call_next):
+        # Local-first app: static assets change often during development, and
+        # without this the browser heuristically caches stale JS/CSS. The
+        # per-workspace "static_cache" setting re-enables normal caching; it is
+        # read per request, so toggling it needs no server restart.
+        response = await call_next(request)
+        if request.url.path.startswith("/static/") and not workspace.static_cache:
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     app.include_router(api_router())
     app.include_router(ui_router())
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")

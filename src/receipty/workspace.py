@@ -10,6 +10,16 @@ from .amounts import DEFAULT_SHOW_AMOUNT, resolve_show_amount
 from .extraction import DEFAULT_OCR_LANGUAGES, resolve_ocr_languages
 from .theme import DEFAULT_THEME, resolve
 
+#: Default value of the ``static_cache`` setting: browser caching of static
+#: assets is disabled (``Cache-Control: no-cache``) so edits show up on reload
+#: during development; set to ``true`` to re-enable normal caching.
+DEFAULT_STATIC_CACHE = False
+
+
+def resolve_static_cache(value: object) -> bool:
+    """Return *value* when it is a bool, otherwise the default."""
+    return value if isinstance(value, bool) else DEFAULT_STATIC_CACHE
+
 
 @dataclass(frozen=True)
 class Workspace:
@@ -60,6 +70,17 @@ class Workspace:
             return DEFAULT_SHOW_AMOUNT
         return resolve_show_amount(config.get("show_amount"))
 
+    @property
+    def static_cache(self) -> bool:
+        """Whether static assets may be browser-cached; missing, unreadable, or invalid values fall back to the default."""
+        try:
+            config = json.loads(self.config.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return DEFAULT_STATIC_CACHE
+        if not isinstance(config, dict):
+            return DEFAULT_STATIC_CACHE
+        return resolve_static_cache(config.get("static_cache"))
+
     @classmethod
     def open(cls, root: str | Path, *, create: bool = True) -> "Workspace":
         root_path = Path(root).expanduser().resolve()
@@ -98,6 +119,7 @@ class Workspace:
                         "theme": DEFAULT_THEME,
                         "ocr_languages": DEFAULT_OCR_LANGUAGES,
                         "show_amount": DEFAULT_SHOW_AMOUNT,
+                        "static_cache": DEFAULT_STATIC_CACHE,
                     },
                     indent=2,
                 ) + "\n",
