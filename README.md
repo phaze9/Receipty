@@ -55,6 +55,13 @@ currency and excluding receipts without a usable amount; set
 `"show_amount": false` in `.receipty/workspace.json` to hide the amounts and
 the total line. The setting is read per request, like the theme.
 
+The grid view can be arranged freely: dragging a tile places it anywhere on
+the grid, and the corner handle resizes a tile. Whenever a tile is moved,
+resized, or reset, tiles in the way are pushed aside to avoid overlap.
+Double-clicking the handle resets a tile (size and position) back into the
+grid's natural flow. Arrangement is stored per browser in `localStorage`,
+never in the workspace database.
+
 Receipts move through states `draft`, `active`, `archived` and `deleted`.
 Setting state to `deleted` (detail view combo box, `PATCH /api/v1/receipts/{id}`
 or the MCP `update_receipt` tool) keeps the receipt viewable but read-only and
