@@ -12,8 +12,8 @@ header { display: flex; gap: 1rem; align-items: baseline; padding: 1rem 5vw; bac
 header a { color: white; font-size: 1.4rem; font-weight: 750; text-decoration: none; }
 header span { opacity: .75; }
 header .nav { margin-left: auto; font-size: 1rem; font-weight: 500; }
-main { width: 90vw; margin: 2rem auto; }
-.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem; margin-bottom: 2rem; }
+main { width: 90vw; margin: 1rem auto 2rem; }
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.5rem; margin-bottom: .5rem; }
 form { display: flex; gap: .6rem; flex-wrap: wrap; }
 input, select, textarea, button { font: inherit; padding: .55rem .7rem; border: 1px solid #aaa; border-radius: .35rem; }
 button { background: var(--theme-accent); color: white; border-color: var(--theme-accent); cursor: pointer; }
@@ -68,7 +68,7 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 .editor .date-block, .editor .tag-block { display: grid; gap: .35rem; }
 .editor .date-block .field-label, .editor .tag-block .field-label { font-weight: 600; }
 .editor .tag-editor-bar { margin-bottom: 0; }
-.sort-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; color: #68645d; }
+.sort-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; color: #68645d; }
 .sort-bar a { color: var(--theme-accent); font-weight: 600; text-decoration: none; padding: .2rem .5rem; border-radius: .3rem; }
 .sort-bar a:hover { background: #e8e4d9; }
 .sort-bar a.active { background: var(--theme-accent); color: white; }
