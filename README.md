@@ -49,11 +49,11 @@ An optional `amount` is first-class too: it records the receipt total and is
 normalized to a number on write — numeric strings like `"1,000.50"` are
 accepted, whole numbers are stored as integers, and anything else is rejected
 with a 400. A `currency` field next to it is used for display only (e.g.
-`500 THB`). The overview shows the amount on each receipt card plus a
-`Total:` line summing the amounts of the receipts currently listed, grouped by
+`500 THB`). The overview shows the amount on each receipt card plus a `Total:` in the
+"Sort by" bar summing the amounts of the receipts currently listed, grouped by
 currency and excluding receipts without a usable amount; set
 `"show_amount": false` in `.receipty/workspace.json` to hide the amounts and
-the total line. The setting is read per request, like the theme.
+the total. The setting is read per request, like the theme.
 
 The grid view can be arranged freely: dragging a tile places it anywhere on
 the grid, and the corner handle resizes a tile. Whenever a tile is moved,
@@ -128,6 +128,10 @@ default so edits show up on reload. Set `"static_cache": true` in
 `.receipty/workspace.json` to re-enable normal browser caching for a
 workspace; like the theme, the setting is read per request and needs no
 restart.
+
+Templates are re-read from disk on every request, so a running server shows
+template, CSS, and JavaScript edits on the next page load — no restart
+needed. Restart the server only when Python code changed.
 
 ## Action logging
 
