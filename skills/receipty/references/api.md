@@ -42,10 +42,11 @@ them return 400). `date` is a free-form string; use `"todo"` when the date is
 unknown. `description` is optional; a description identical to the title is
 removed rather than stored twice. An optional `amount` must be a number or
 numeric string (e.g. `"1,000"`); it is stored as a number (whole values as
-integers) and invalid values return 400. A neighbouring `currency` field is
-display-only; the web overview shows per-receipt amounts and totals the
-visible amounts grouped by currency (disable via `"show_amount": false` in
-the workspace config).
+integers) and invalid values return 400. An optional `currency` must be a
+string; it is stored trimmed and uppercased, empty values remove the field,
+and non-strings return 400. The web overview shows per-receipt amounts with
+their currency (or the currency alone) and totals the visible amounts grouped
+by currency (disable via `"show_amount": false` in the workspace config).
 
 Read-only examples (replace the base URL when using another port):
 

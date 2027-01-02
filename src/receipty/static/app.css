@@ -72,16 +72,16 @@ form.quick-create .create-col button { flex: 1 1 auto; width: 5.5rem; height: au
 .editor .date-block, .editor .tag-block { display: grid; gap: .35rem; }
 .editor .field-label { font-weight: 600; }
 .editor .tag-editor-bar { margin-bottom: 0; }
-/* The Tags label sits in front of the tag bar, like the Date/Amount/State
-   labels; the bar takes the remaining width and wraps its chips. */
+/* The Tags label sits in front of the tag bar, like the Date/Amount/Currency/
+   State labels; the bar takes the remaining width and wraps its chips. */
 .editor .tag-block { display: flex; align-items: flex-start; gap: .5rem; }
 .editor .tag-block .tag-bar { flex: 1 1 auto; min-width: 0; }
 /* Title keeps its own full-width row: label inline in front, bold, and the
    input fills the remaining width (flex items do not stretch like grid ones). */
 .editor label.inline-field { display: flex; align-items: center; gap: .5rem; }
 .editor label.inline-field input { flex: 1 1 auto; min-width: 0; }
-/* Date, Amount and State share one row in the detail editor; they wrap
-   instead of shrinking on narrow viewports. */
+/* Date, Amount, Currency and State share one row in the detail editor; they
+   wrap instead of shrinking on narrow viewports. */
 .editor .field-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .6rem 1.5rem; }
 .editor .field-row > * { flex: 0 0 auto; }
 /* Their labels sit in front of the fields, not above them. */

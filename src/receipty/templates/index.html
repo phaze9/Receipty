@@ -50,11 +50,11 @@
 <div class="results">
 <section class="cards">
   {% for receipt in receipts %}
-  {% set amount_label = receipt.fields.get("amount")|amount(receipt.fields.get("currency")) %}
+  {% set money_label = receipt.fields.get("amount")|money(receipt.fields.get("currency")) %}
   <a class="card" href="/receipts/{{ receipt.id }}" data-receipt="{{ receipt.id }}" data-tags="{{ receipt.fields.get('tags')|tag_list|join(',') }}">
     <div class="card-head">
       <strong>{{ receipt.fields.get("title") or receipt.id }}</strong>
-      <span>{{ receipt.fields.get("date") or "todo" }}{% if show_amount and amount_label %} · {{ amount_label }}{% endif %} · {{ receipt.state }} · {{ receipt.attachments|length }} attachment(s)</span>
+      <span>{{ receipt.fields.get("date") or "todo" }}{% if show_amount and money_label %} · {{ money_label }}{% endif %} · {{ receipt.state }} · {{ receipt.attachments|length }} attachment(s)</span>
     </div>
     {% set description = receipt.fields.get("description") %}
     {% set card_tags = receipt.fields.get("tags") %}
@@ -97,8 +97,8 @@
         {% endif %}
         <figcaption class="grid-overlay">
           <strong>{{ receipt.fields.get("title") or receipt.id }}</strong>
-          {% set amount_label = receipt.fields.get("amount")|amount(receipt.fields.get("currency")) %}
-          <span>{{ receipt.fields.get("date") or "todo" }}{% if show_amount and amount_label %} · {{ amount_label }}{% endif %} · {{ receipt.state }} · {{ receipt.attachments|length }} attachment(s)</span>
+          {% set money_label = receipt.fields.get("amount")|money(receipt.fields.get("currency")) %}
+          <span>{{ receipt.fields.get("date") or "todo" }}{% if show_amount and money_label %} · {{ money_label }}{% endif %} · {{ receipt.state }} · {{ receipt.attachments|length }} attachment(s)</span>
         </figcaption>
       </a>
       <span class="grid-resize" title="Drag to resize" aria-hidden="true"></span>

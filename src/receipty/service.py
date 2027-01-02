@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import String, case, cast, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
-from .amounts import normalize_amount
+from .amounts import normalize_amount, normalize_currency
 from .extraction import file_identity
 from .models import Attachment, Job, Receipt
 from .schemas import ReceiptCreate, ReceiptPatch
@@ -65,7 +65,7 @@ def coerce_tag_list(*values: object) -> list[str]:
 
 
 def with_normalized_fields(fields: dict) -> dict:
-    """Return a copy of fields with tags and amount validated and normalized."""
+    """Return a copy of fields with tags, amount and currency validated and normalized."""
     fields = dict(fields)
     if "tags" in fields:
         tags = normalize_tag_list(fields.pop("tags"))
@@ -73,6 +73,10 @@ def with_normalized_fields(fields: dict) -> dict:
             fields["tags"] = tags
     if "amount" in fields:
         fields["amount"] = normalize_amount(fields.pop("amount"))
+    if "currency" in fields:
+        currency = normalize_currency(fields.pop("currency"))
+        if currency:
+            fields["currency"] = currency
     return fields
 
 

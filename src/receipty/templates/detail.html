@@ -14,6 +14,7 @@
   {% if description %}<dt>Description</dt><dd>{{ description }}</dd>{% endif %}
   {% if tags_label %}<dt>Tags</dt><dd>{{ tags_label }}</dd>{% endif %}
   {% if amount_label %}<dt>Amount</dt><dd>{{ amount_label }}</dd>{% endif %}
+  {% if currency_value and not amount_label %}<dt>Currency</dt><dd>{{ currency_value }}</dd>{% endif %}
   <dt>State</dt><dd>{{ receipt.state }}</dd>
   <dt>Additional fields</dt><dd><pre>{{ fields_json }}</pre></dd>
 </dl>
@@ -37,6 +38,9 @@
     </div>
     <label><span class="field-label">Amount</span>
       <input name="amount" value="{{ amount_value }}" inputmode="decimal" placeholder="number, e.g. 500">
+    </label>
+    <label><span class="field-label">Currency</span>
+      <input name="currency" value="{{ currency_value }}" placeholder="e.g. THB" maxlength="16" autocomplete="off">
     </label>
     <label><span class="field-label">State</span>
       <select name="state">

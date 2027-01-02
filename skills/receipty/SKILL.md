@@ -44,11 +44,13 @@ only when it cannot be determined from the request or existing connection.
   stored twice. The list view shows `title`, `date`, and the optional `description` (when set).
 - The optional `amount` is a number: numeric strings like `"1,000"` are accepted
   and normalized on write (whole values become integers); non-numeric values
-  fail with a validation error. Pair it with a `currency` field (e.g. `"THB"`)
-  for display. The web overview shows each receipt's amount and totals the
-  visible receipts grouped by currency; the workspace config key
-  `show_amount` (default `true`) controls the amount display and the total
-  line.
+  fail with a validation error. The optional `currency` is a string (e.g.
+  `"THB"` or `"€"`), normalized to trimmed uppercase on write; empty values
+  remove the field. Pair them for display (e.g. `500 THB`). The web overview
+  shows each receipt's amount with its currency (or the currency alone when
+  there is no amount) and totals the visible receipts grouped by currency; the
+  workspace config key `show_amount` (default `true`) controls the amount and
+  currency display and the total line.
 - Field conventions (user-corrected): receipts use a `tags` field (list of
   strings), not a `category` field. Tags are always lowercase English, e.g.
   `"tip"`, `"household"` — never `"Tipp"`/`"Haushalt"` or any other language.

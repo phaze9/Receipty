@@ -23,11 +23,13 @@ server over a SQLite database. See README.md for setup and usage.
   `search_receipts(tags=[...])` (AND semantics); `GET /api/v1/tags` /
   `list_tags` return tag counts.
 - The optional `amount` is a number, normalized on write (numeric strings like
-  `"1,000"` accepted; anything else is a 400); a neighbouring `currency` field
-  is display-only. The overview shows per-receipt amounts and totals the
-  visible receipts, grouped by currency; disable with
+  `"1,000"` accepted; anything else is a 400). The optional `currency` is a
+  string, normalized on write (trimmed, uppercased; empty or whitespace-only
+  removes the field; non-strings are a 400). The overview shows per-receipt
+  amounts (with their currency, or the currency alone) and totals the visible
+  receipts, grouped by currency; disable with
   `"show_amount": false` in `.receipty/workspace.json` (hides the per-receipt
-  amounts and the total).
+  amounts, currencies and the total).
 - REST and MCP field updates REPLACE the entire fields object — fetch first,
   merge, preserve unrelated fields.
 - Tests: `PYTHONPATH=src pytest`.

@@ -39,6 +39,18 @@ def normalize_amount(value: object) -> int | float:
     raise ValueError("amount must be a number")
 
 
+def normalize_currency(value: object) -> str:
+    """Validate a currency and return it trimmed and uppercased.
+
+    Any string is accepted (codes like ``THB`` as well as symbols); empty or
+    whitespace-only strings return an empty string so callers can drop the
+    field, and non-strings raise ``ValueError``.
+    """
+    if not isinstance(value, str):
+        raise ValueError("currency must be a string")
+    return value.strip().upper()
+
+
 def parse_amount(value: object) -> int | float | None:
     """Leniently read an amount from stored fields; None when it is not a number."""
     try:
@@ -63,6 +75,21 @@ def format_amount(value: object, currency: object = None) -> str:
     if isinstance(currency, str) and currency.strip():
         text = f"{text} {currency.strip()}"
     return text
+
+
+def format_money(amount: object, currency: object = None) -> str:
+    """Format a receipt's money fields for display: amount, currency, or both.
+
+    Falls back to the bare currency when the amount is missing or junk, so
+    currency-only receipts are not blank in the UI. Returns an empty string
+    when neither field carries a usable value.
+    """
+    text = format_amount(amount, currency)
+    if text:
+        return text
+    if isinstance(currency, str) and currency.strip():
+        return currency.strip()
+    return ""
 
 
 def resolve_show_amount(value: object) -> bool:
