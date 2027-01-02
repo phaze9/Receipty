@@ -22,20 +22,30 @@
 </form>
 {% else %}
 <form method="post" class="editor">
-  <label>Title
+  <label class="inline-field">
+    <span class="field-label">Title</span>
     <input name="title" value="{{ title }}" required>
   </label>
-  <div class="date-block">
-    <span class="field-label">Date</span>
-    <span class="date-field">
-      <input type="date" class="date-picker" value="{{ date if date != 'todo' else '' }}">
-      <label class="todo-toggle"><input type="checkbox" {% if date == 'todo' %}checked{% endif %}> todo (unknown)</label>
-      <input type="hidden" name="date" value="{{ date }}">
-    </span>
+  <div class="field-row">
+    <div class="date-block">
+      <span class="field-label">Date</span>
+      <span class="date-field">
+        <input type="date" class="date-picker" value="{{ date if date != 'todo' else '' }}">
+        <label class="todo-toggle"><input type="checkbox" {% if date == 'todo' %}checked{% endif %}> todo (unknown)</label>
+        <input type="hidden" name="date" value="{{ date }}">
+      </span>
+    </div>
+    <label><span class="field-label">Amount</span>
+      <input name="amount" value="{{ amount_value }}" inputmode="decimal" placeholder="number, e.g. 500">
+    </label>
+    <label><span class="field-label">State</span>
+      <select name="state">
+        {% for value in ["draft", "active", "archived", "deleted"] %}
+        <option {% if receipt.state == value %}selected{% endif %}>{{ value }}</option>
+        {% endfor %}
+      </select>
+    </label>
   </div>
-  <label>Description
-    <textarea name="description" rows="4">{{ description }}</textarea>
-  </label>
   <div class="tag-block">
     <span class="field-label">Tags</span>
     <div class="tag-bar tag-editor-bar">
@@ -46,15 +56,8 @@
     </div>
     <input type="hidden" name="tags" value="{{ tags_label }}">
   </div>
-  <label>Amount
-    <input name="amount" value="{{ amount_value }}" inputmode="decimal" placeholder="number, e.g. 500">
-  </label>
-  <label>State
-    <select name="state">
-      {% for value in ["draft", "active", "archived", "deleted"] %}
-      <option {% if receipt.state == value %}selected{% endif %}>{{ value }}</option>
-      {% endfor %}
-    </select>
+  <label><span class="field-label">Description</span>
+    <textarea name="description" rows="4">{{ description }}</textarea>
   </label>
   <label>Additional fields (JSON object)
     <textarea name="fields_json" rows="10">{{ fields_json }}</textarea>
